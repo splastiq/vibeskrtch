@@ -1,27 +1,30 @@
 import { Injectable, OnDestroy, computed, signal } from '@angular/core';
 import { ACCENTS, AccentId, rgbChannels } from '../utils/accent';
+import { LOOP_BEAT_SIZES, LoopBeats } from './loop.helpers';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
+export type PitchBendMode = 'label' | 'buttons';
 
 @Injectable({ providedIn: 'root' })
 export class PreferencesService implements OnDestroy {
   readonly theme = signal<ThemeMode>('system');
   readonly showPitch = signal(false);
-  readonly showSticker = signal(true);
+  readonly showSticker = signal(false);
   readonly cueCount = signal<4 | 8>(4);
   readonly pitchRange = signal<8 | 16 | 50 | 100>(8);
   readonly isDark = signal(false);
   readonly realisticMotor = signal(false);
   readonly showWaveform = signal(true);
-  readonly coloredWaveform = signal(true);
-  readonly showPitchBend = signal(false);
-  readonly showMute = signal(true);
+  readonly coloredWaveform = signal(false);
+  readonly pitchBendMode = signal<PitchBendMode>('label');
+  readonly showCues = signal(false);
+  readonly showMute = signal(false);
   readonly showReverse = signal(true);
   readonly keepScreenOn = signal(true);
   readonly accent = signal<AccentId>('orange');
   readonly accentColor = computed(() => ACCENTS.find(a => a.id === this.accent())!.color);
   readonly showLoop = signal(true);
-  readonly loopBeats = signal<4 | 8 | 16 | 32>(8);
+  readonly loopBeats = signal<LoopBeats>(4);
   private readonly media = window.matchMedia('(prefers-color-scheme: dark)');
   private readonly onSystemChange = () => this.applyTheme();
 
@@ -31,12 +34,14 @@ export class PreferencesService implements OnDestroy {
       if (theme === 'light' || theme === 'dark' || theme === 'system') this.theme.set(theme);
       this.showPitch.set(localStorage.getItem('vinyl-way-pitch') === 'visible');
       this.realisticMotor.set(localStorage.getItem('vinyl-way-realistic-motor') === 'enabled');
-      this.showSticker.set(localStorage.getItem('vinyl-way-sticker') !== 'hidden');
+      this.showSticker.set(localStorage.getItem('vinyl-way-sticker') === 'visible');
       this.cueCount.set(localStorage.getItem('vinyl-way-cue-count') === '8' ? 8 : 4);
       this.showWaveform.set(localStorage.getItem('vinyl-way-waveform') !== 'hidden');
-      this.coloredWaveform.set(localStorage.getItem('vinyl-way-colored-waveform') !== 'disabled');
-      this.showPitchBend.set(localStorage.getItem('vinyl-way-pitch-bend') === 'visible');
-      this.showMute.set(localStorage.getItem('vinyl-way-mute') !== 'hidden');
+      this.coloredWaveform.set(localStorage.getItem('vinyl-way-colored-waveform') === 'enabled');
+      const bendMode = localStorage.getItem('vinyl-way-pitch-bend-mode');
+      this.pitchBendMode.set(bendMode === 'buttons' || (bendMode === null && localStorage.getItem('vinyl-way-pitch-bend') === 'visible') ? 'buttons' : 'label');
+      this.showCues.set(localStorage.getItem('vinyl-way-show-cues') === 'visible');
+      this.showMute.set(localStorage.getItem('vinyl-way-mute') === 'visible');
       this.showReverse.set(localStorage.getItem('vinyl-way-reverse') !== 'hidden');
       this.keepScreenOn.set(localStorage.getItem('vinyl-way-keep-screen-on') !== 'disabled');
       const accent = localStorage.getItem('vinyl-way-accent');
@@ -44,7 +49,7 @@ export class PreferencesService implements OnDestroy {
       if (option) this.accent.set(option.id);
       this.showLoop.set(localStorage.getItem('vinyl-way-show-loop') !== 'hidden');
       const beats = Number(localStorage.getItem('vinyl-way-loop-beats') ?? localStorage.getItem('vinyl-way-loop-bars'));
-      if (beats === 4 || beats === 8 || beats === 16 || beats === 32) this.loopBeats.set(beats);
+      if (LOOP_BEAT_SIZES.some(size => size === beats)) this.loopBeats.set(beats as LoopBeats);
       const range = Number(localStorage.getItem('vinyl-way-pitch-range'));
       if (range === 8 || range === 16 || range === 50 || range === 100) this.pitchRange.set(range);
     } catch {
@@ -94,11 +99,6 @@ export class PreferencesService implements OnDestroy {
     try { localStorage.setItem('vinyl-way-keep-screen-on', this.keepScreenOn() ? 'enabled' : 'disabled'); } catch {}
   }
 
-  cycleLoopBeats(): void {
-    const sizes = [4, 8, 16, 32];
-    this.setLoopBeats(sizes[(sizes.indexOf(this.loopBeats()) + 1) % sizes.length]);
-  }
-
   togglePitch(): void {
     this.showPitch.update((value) => !value);
     try {
@@ -128,11 +128,14 @@ export class PreferencesService implements OnDestroy {
     } catch {}
   }
 
-  togglePitchBend(): void {
-    this.showPitchBend.update((value) => !value);
-    try {
-      localStorage.setItem('vinyl-way-pitch-bend', this.showPitchBend() ? 'visible' : 'hidden');
-    } catch {}
+  setPitchBendMode(mode: PitchBendMode): void {
+    this.pitchBendMode.set(mode);
+    try { localStorage.setItem('vinyl-way-pitch-bend-mode', mode); } catch {}
+  }
+
+  toggleCues(): void {
+    this.showCues.update(value => !value);
+    try { localStorage.setItem('vinyl-way-show-cues', this.showCues() ? 'visible' : 'hidden'); } catch {}
   }
 
   setCueCount(count: 4 | 8): void {
@@ -148,8 +151,8 @@ export class PreferencesService implements OnDestroy {
   }
 
   setLoopBeats(beats: number): void {
-    if (beats !== 4 && beats !== 8 && beats !== 16 && beats !== 32) return;
-    this.loopBeats.set(beats);
+    if (!LOOP_BEAT_SIZES.some(size => size === beats)) return;
+    this.loopBeats.set(beats as LoopBeats);
     try { localStorage.setItem('vinyl-way-loop-beats', String(beats)); } catch {}
   }
 

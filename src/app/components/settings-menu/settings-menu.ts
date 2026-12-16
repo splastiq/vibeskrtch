@@ -1,12 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
 import { AudioService } from '../../services/audio.service';
 import { PreferencesService } from '../../services/preferences.service';
 import { PointerActionDirective } from '../../directives/pointer-action.directive';
 import { Router } from '@angular/router';
 import { APP_VERSION } from '../../app.version';
 import { ACCENTS } from '../../utils/accent';
-import { TrackAnalysisService } from '../../services/track-analysis.service';
-import { layoutDiagnostics } from '../../utils/layout-diagnostics';
 import { ScreenAwakeService } from '../../services/screen-awake.service';
 
 @Component({
@@ -20,15 +18,6 @@ export class SettingsMenuComponent {
   protected readonly version = APP_VERSION;
   protected readonly accents = ACCENTS;
   protected readonly screenAwake = inject(ScreenAwakeService);
-  protected readonly layoutReport = signal('');
-  protected inspectLayout(): void {
-    this.layoutReport.set(this.layoutReport() ? '' : layoutDiagnostics());
-  }
-  private readonly analysis = inject(TrackAnalysisService);
-  protected setLoopLength(beats: number): void {
-    this.preferences.setLoopBeats(beats);
-    this.audio.resizeRegionLoop(this.analysis.analysis()?.bpm, beats);
-  }
   private readonly router = inject(Router);
 
   protected openWhatsNew(): void {

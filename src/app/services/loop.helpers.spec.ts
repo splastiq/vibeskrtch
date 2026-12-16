@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createLoopRegion, wrapLoopPosition } from './loop.helpers';
+import { createLoopRegion, wrapLoopPosition, LOOP_BEAT_SIZES, loopSizeLabel } from './loop.helpers';
 
 describe('beat loops in source-track time', () => {
-  it.each([4, 8, 16, 32])('creates %s beats at the exact requested position', beats => {
+  it.each(LOOP_BEAT_SIZES)('creates %s beats at the exact requested position', beats => {
     expect(createLoopRegion(1.25, 300, 120, beats)).toEqual({ start: 1.25, end: 1.25 + beats / 2 });
+  });
+  it('labels fractional lengths and rejects unsupported beat counts', () => {
+    expect(LOOP_BEAT_SIZES.map(loopSizeLabel)).toEqual(['1/8', '1/4', '1/2', '1', '2', '4', '8', '16', '32']);
+    expect(createLoopRegion(0, 100, 120, 0.3)).toBeNull();
   });
   it('does not silently shorten loops at the end of a track', () => {
     expect(createLoopRegion(97, 100, 120, 8)).toBeNull();

@@ -56,12 +56,16 @@ npm run test:audio
 
 ## Player Controls
 
-- Loop length is measured in beats, not bars: 8 beats at 120 BPM is 4 seconds.
-  Tap LOOP to toggle it; hold for 500 ms to cycle 4, 8, 16, 32 beats. Holding
-  does not also trigger the short-tap action. An active loop keeps its original
-  start when resized, provided the track has enough remaining audio.
+- Loop length is measured in beats, not bars. Tap the middle of the composite
+  LOOP control to toggle it; its arrows step through 1/8, 1/4, 1/2, 1, 2, 4, 8,
+  16 and 32 beats (default: 4). Arrows stop at the ends of the list. An active
+  loop keeps its original start when resized; an unavailable enlargement leaves
+  both the loop and the selected length unchanged.
+- The default transport shows Play, Back, Reverse and Loop. CUE and Mute buttons
+  are hidden by default and can be enabled in settings; hiding CUEs preserves them.
 - The pitch panel's minus/plus buttons adjust pitch by 0.1 percentage points;
-  the separate pitch-bend buttons remain temporary speed nudges.
+  temporary pitch bend uses either the record label (default) or separate +/-
+  buttons, selected in settings. The two methods are mutually exclusive.
 - Settings include independent Mute/Reverse visibility and six saved accent
   colors. Monochrome waveform progress follows the accent; spectral colors,
   uniquely colored CUE markers and the lime loop region keep their semantic colors.

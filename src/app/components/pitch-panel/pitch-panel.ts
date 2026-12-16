@@ -31,13 +31,13 @@ export class PitchPanelComponent {
 
   protected readonly wrapperClass = computed(() =>
     this.layout() === 'bottom'
-      ? 'group is-horizontal flex items-center gap-4 px-4 py-[0.6rem] rounded-[0.8rem] bg-black/5 dark:bg-black/[0.18] border border-black/10 dark:border-white/[0.06] text-slate-600 dark:text-[rgba(244,239,229,0.72)]'
+      ? 'group is-horizontal grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-[0.6rem] rounded-[0.8rem] bg-black/5 dark:bg-black/[0.18] border border-black/10 dark:border-white/[0.06] text-slate-600 dark:text-[rgba(244,239,229,0.72)]'
       : 'group grid justify-items-center gap-[0.85rem] text-slate-600 dark:text-[rgba(244,239,229,0.72)]',
   );
 
   protected readonly sliderWrapClass = computed(() =>
     this.layout() === 'bottom'
-      ? 'flex flex-1 items-center gap-2'
+      ? 'flex min-w-0 items-center gap-2'
       : 'flex items-stretch gap-[0.8rem]',
   );
 

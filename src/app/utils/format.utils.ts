@@ -3,3 +3,12 @@ export function formatTime(seconds: number): string {
   const total = Math.floor(seconds);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
+
+export function formatRemainingTime(duration: number, position: number): string {
+  return `-${formatTime(Math.max(0, Math.ceil(duration - position)))}`;
+}
+
+export function formatBitrate(bitrate: number | null): string | null {
+  return bitrate !== null && Number.isFinite(bitrate) && bitrate > 0
+    ? `${Math.round(bitrate / 1000)} kbps` : null;
+}

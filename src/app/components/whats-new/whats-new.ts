@@ -16,6 +16,15 @@ export class WhatsNewComponent {
   protected readonly version = APP_VERSION;
   protected readonly sourceUrl = 'https://github.com/splastiq/vibeskrtch';
   protected readonly releases = [
+    { version: '1.14.0', title: 'A cleaner deck. Finer loops.', changes: [
+      'Separate rounded badges for BPM, key, file format and bitrate. Swipe the badges when space is tight; both time displays stay visible. BPM has a fixed-width number field to prevent layout shifts.',
+      'Tap the total duration to switch to remaining track time with a minus sign, and tap again to switch back.',
+      'Rounded rectangular transport buttons, with a flat accent-colored Play button. The default transport shows Play, Back, Reverse and Loop; CUE and Mute buttons can be enabled in settings.',
+      'A three-part LOOP control: tap the center to toggle the loop and use its arrows to change the length through 1/8, 1/4, 1/2, 1, 2, 4, 8, 16 and 32 beats. The default is 4 beats. Active loops resize from their original start; unavailable enlargements leave the loop unchanged.',
+      'Choose Record Label or +/- Buttons for temporary pitch bend. Buttons appear only in button mode; loop length is now controlled directly on the deck instead of in settings.',
+      'A wider, flat pitch-fader handle with a vertical center mark. The track is centered in its panel, with space reserved for percentages up to +100.0% so its size stays stable.',
+      'Volume now comes first in settings, with Keep Screen Awake just before What\'s New. Record Sticker and Colored Waveform are off by default; saved choices are preserved. Removed layout diagnostics.',
+    ] },
     { version: '1.13.2', title: 'Room for the record.', changes: [
       'Reworked the standalone PWA layout to use the full large viewport without a fixed container or visual-viewport height cap. Safe-area padding is retained and the record adapts to the remaining space.',
       'Expanded layout diagnostics for troubleshooting iPhone screen geometry. Device verification is still needed.',

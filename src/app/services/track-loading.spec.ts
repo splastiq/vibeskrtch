@@ -73,7 +73,7 @@ describe('track preparation readiness', () => {
       return buffer();
     });
     vi.mocked(extractTrackMetadata).mockResolvedValueOnce({ ...EMPTY_METADATA,
-      title: 'Saved title', artist: 'Saved artist', displayName: 'Saved artist - Saved title' });
+      title: 'Saved title', artist: 'Saved artist', displayName: 'Saved artist - Saved title', format: 'MP3', bitrate: 320000 });
     storedTrack.resolve(restored);
     await settle();
     expect(read).toHaveBeenCalledTimes(1);
@@ -84,6 +84,7 @@ describe('track preparation readiness', () => {
     expect(bytes.byteLength).toBe(0);
     expect(audio.trackTitle()).toBe('Saved title');
     expect(audio.trackArtist()).toBe('Saved artist');
+    expect(audio.fileInfo()).toEqual({ format: 'MP3', bitrate: 320000 });
     expect(TestBed.inject(TrackStorageService).save).toHaveBeenCalledWith(snapshot);
   });
 
@@ -96,6 +97,16 @@ describe('track preparation readiness', () => {
     expect(audio.trackReady()).toBe(false);
     audio.finishArtwork('blob:cover');
     expect(audio.trackReady()).toBe(true);
+  });
+
+  it('clears technical info when replacing a track with one without metadata', async () => {
+    vi.mocked(extractTrackMetadata).mockResolvedValueOnce({ ...EMPTY_METADATA, format: 'MP3', bitrate: 320000 });
+    await audio.loadTrack(file('tagged.mp3'));
+    expect(audio.fileInfo()).toEqual({ format: 'MP3', bitrate: 320000 });
+    const loading = audio.loadTrack(file('unknown.bin'));
+    expect(audio.fileInfo()).toEqual({ format: null, bitrate: null });
+    await loading;
+    expect(audio.fileInfo()).toEqual({ format: null, bitrate: null });
   });
 
   it('does not let previous track completion clear new loading states', async () => {
@@ -112,5 +123,18 @@ describe('track preparation readiness', () => {
     expect(audio.trackTitle()).toBe('second.mp3');
     audio.finishWaveformPreparation(audio.buffer()!);
     expect(audio.trackReady()).toBe(true);
+  });
+
+  it('resizes an active loop from its original start and preserves it when enlargement fails', async () => {
+    await audio.loadTrack(file('loop.mp3'));
+    audio.seekTo(8);
+    audio.toggleRegionLoop(120, 2);
+    expect(audio.activeLoop()).toEqual({ start: 8, end: 9 });
+    expect(audio.resizeRegionLoop(120, 32)).toBe(false);
+    expect(audio.activeLoop()).toEqual({ start: 8, end: 9 });
+    expect(audio.activeLoopBeats()).toBe(2);
+    expect(audio.resizeRegionLoop(120, 1 / 8)).toBe(true);
+    expect(audio.activeLoop()).toEqual({ start: 8, end: 8.0625 });
+    expect(audio.activeLoopBeats()).toBe(1 / 8);
   });
 });

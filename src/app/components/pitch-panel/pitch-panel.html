@@ -1,6 +1,7 @@
 <div [class]="wrapperClass()">
-  <p class="m-0 text-sm font-bold uppercase tracking-wide text-neutral-900 dark:text-neutral-100">
-    Pitch
+  <p class="relative m-0 grid w-max whitespace-nowrap text-sm tabular-nums text-neutral-900 dark:text-neutral-100">
+    <span class="invisible" aria-hidden="true">+100.0%</span>
+    <span class="absolute inset-y-0 left-0 flex items-center font-bold uppercase tracking-wide">Pitch</span>
   </p>
   <div [class]="sliderWrapClass()">
     @if (layout() === 'bottom') {
@@ -33,11 +34,11 @@
         aria-hidden="true"
       ></span>
       <span
-        class="pointer-events-none absolute left-1/2 h-2 w-9 -translate-x-1/2 -translate-y-1/2 rounded-md border border-accent-500/40 [background:linear-gradient(135deg,var(--accent-soft),var(--accent))] group-[.is-horizontal]:top-1/2 group-[.is-horizontal]:left-0 group-[.is-horizontal]:h-9 group-[.is-horizontal]:w-2"
+        class="pointer-events-none absolute left-1/2 flex h-5 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md border-0 bg-accent group-[.is-horizontal]:top-1/2 group-[.is-horizontal]:left-0 group-[.is-horizontal]:h-9 group-[.is-horizontal]:w-5"
         [style.top.%]="layout() === 'side' ? audio.pitchThumbTop() : null"
         [style.left.%]="layout() === 'bottom' ? audio.pitchThumbTop() : null"
         aria-hidden="true"
-      ></span>
+      ><span class="h-2 w-px bg-[#1c0d06]/80 group-[.is-horizontal]:h-6"></span></span>
     </div>
     @if (layout() === 'side') {
       <div class="grid h-[var(--pitch-track-h)] content-between font-bold">
@@ -47,5 +48,8 @@
       <button type="button" class="flex h-11 min-w-7 shrink-0 items-center justify-center font-bold" aria-label="Increase pitch by 0.1 percent" appPointerAction (activated)="stepPitch(1)">+</button>
     }
   </div>
-  <p class="m-0 text-right text-sm tabular-nums">{{ audio.pitchText() }}</p>
+  <p class="m-0 grid w-max shrink-0 whitespace-nowrap text-right text-sm tabular-nums">
+    <span class="invisible col-start-1 row-start-1" aria-hidden="true">+100.0%</span>
+    <span class="col-start-1 row-start-1">{{ audio.pitchText() }}</span>
+  </p>
 </div>

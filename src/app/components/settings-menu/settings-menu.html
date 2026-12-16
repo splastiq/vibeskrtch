@@ -12,14 +12,11 @@
 >
 
   <h1 class="mb-4 text-base font-bold tracking-[0.08em]">VIBESKRTCH</h1>
-  <label class="mb-3 flex cursor-pointer items-center justify-between gap-4 text-sm">
-    Keep Screen Awake
-    <input type="checkbox" role="switch" class="peer sr-only" [checked]="preferences.keepScreenOn()" (change)="preferences.toggleKeepScreenOn()" />
-    <span class="relative h-6 w-11 shrink-0 rounded-full bg-neutral-300 transition-colors after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-accent peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"></span>
-  </label>
-  @if (preferences.keepScreenOn()) {
-    <p role="status" class="mb-3 text-xs text-neutral-500 dark:text-neutral-400">{{ screenAwake.active() ? 'Screen wake lock active' : screenAwake.notice() || 'Requesting screen wake lock…' }}</p>
-  }
+  <div class="mb-4 border-b border-black/10 pb-4 dark:border-white/10">
+    <label for="app-volume" class="mb-3 flex items-center justify-between text-sm"><span>Volume</span><span class="tabular-nums">{{ audio.volume() }}%</span></label>
+    <input id="app-volume" type="range" min="0" max="100" step="1" [value]="audio.volume()" [attr.aria-valuetext]="audio.volume() + ' percent'" (input)="audio.setVolume(+$any($event.target).value)"
+      class="block h-6 w-full cursor-pointer touch-pan-y appearance-none rounded-full border border-black/10 bg-black/5 outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-white/[0.12] dark:bg-white/[0.04] [&::-webkit-slider-thumb]:h-9 [&::-webkit-slider-thumb]:w-2 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-md [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:bg-accent-500 [&::-moz-range-thumb]:h-9 [&::-moz-range-thumb]:w-2 [&::-moz-range-thumb]:rounded-md [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-accent-500" />
+  </div>
   <fieldset class="mb-4 border-b border-black/10 pb-3 dark:border-white/10">
     <legend class="mb-2 text-sm">Accent Color</legend>
     <div class="grid grid-cols-6 gap-2">
@@ -30,12 +27,12 @@
       }
     </div>
   </fieldset>
-    <div class="mb-4 border-b border-black/10 pb-4 dark:border-white/10">
-    <label for="app-volume" class="mb-3 flex items-center justify-between text-sm"><span>Volume</span><span class="tabular-nums">{{ audio.volume() }}%</span></label>
-    <input id="app-volume" type="range" min="0" max="100" step="1" [value]="audio.volume()" [attr.aria-valuetext]="audio.volume() + ' percent'" (input)="audio.setVolume(+$any($event.target).value)"
-      class="block h-6 w-full cursor-pointer touch-pan-y appearance-none rounded-full border border-black/10 bg-black/5 outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-white/[0.12] dark:bg-white/[0.04] [&::-webkit-slider-thumb]:h-9 [&::-webkit-slider-thumb]:w-2 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-md [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:bg-accent-500 [&::-moz-range-thumb]:h-9 [&::-moz-range-thumb]:w-2 [&::-moz-range-thumb]:rounded-md [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-accent-500" />
-  </div>
-  <fieldset class="mb-3 border-b border-black/10 pb-3 dark:border-white/10">
+  <label class="mb-3 flex cursor-pointer items-center justify-between gap-4 text-sm">
+    CUE Buttons
+    <input type="checkbox" role="switch" class="peer sr-only" [checked]="preferences.showCues()" (change)="preferences.toggleCues()" />
+    <span class="relative h-6 w-11 shrink-0 rounded-full bg-neutral-300 transition-colors after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-accent peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"></span>
+  </label>
+  <fieldset class="mb-3 border-b border-black/10 pb-3 dark:border-white/10" [disabled]="!preferences.showCues()" [class.opacity-40]="!preferences.showCues()">
     <legend class="mb-2 text-sm">Cue Points</legend>
     <div class="grid grid-cols-2 gap-2">
       <label class="relative min-w-0 cursor-pointer">
@@ -92,17 +89,6 @@
     </div>
   </fieldset>
 
-  <fieldset class="mt-3 border-t border-black/10 pt-3 dark:border-white/10">
-    <legend class="mb-2 text-sm">Loop Length (beats)</legend>
-    <div class="grid grid-cols-4 gap-1.5">
-      @for (beats of [4, 8, 16, 32]; track beats) {
-        <label class="relative min-w-0 cursor-pointer">
-          <input type="radio" name="loop-beats" class="peer sr-only" [checked]="preferences.loopBeats() === beats" (change)="setLoopLength(beats)" />
-          <span class="flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-black/5 text-xs dark:bg-white/5 peer-checked:border-accent-500 peer-checked:bg-accent-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500">{{ beats }}</span>
-        </label>
-      }
-    </div>
-  </fieldset>
   <label class="mt-3 flex cursor-pointer items-center justify-between gap-4 border-t border-black/10 pt-3 text-sm dark:border-white/10">
     Loop Button
     <input type="checkbox" role="switch" class="peer sr-only" [checked]="preferences.showLoop()" (change)="preferences.toggleLoopButton(); audio.clearRegionLoop()" />
@@ -153,11 +139,15 @@
       aria-hidden="true"
     ></span>
   </label>
-  <label class="mt-3 flex cursor-pointer items-center justify-between gap-4 border-t border-black/10 pt-3 text-sm dark:border-white/10">
-    Pitch Bend +/-
-    <input type="checkbox" role="switch" class="peer sr-only" [checked]="preferences.showPitchBend()" (change)="preferences.togglePitchBend()" />
-    <span class="relative h-6 w-11 shrink-0 rounded-full bg-neutral-300 transition-colors after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-accent-500 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500" aria-hidden="true"></span>
-  </label>
+  <div class="mt-3 border-t border-black/10 pt-3 dark:border-white/10">
+  <fieldset>
+    <legend class="mb-2 text-sm">Pitch Bend</legend>
+    <div class="grid grid-cols-2 gap-2">
+      <label class="relative min-w-0 cursor-pointer"><input type="radio" name="pitch-bend-mode" class="peer sr-only" [checked]="preferences.pitchBendMode() === 'label'" (change)="preferences.setPitchBendMode('label')" /><span class="flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-black/5 text-xs dark:bg-white/5 peer-checked:border-accent peer-checked:bg-accent/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent">Record Label</span></label>
+      <label class="relative min-w-0 cursor-pointer"><input type="radio" name="pitch-bend-mode" class="peer sr-only" [checked]="preferences.pitchBendMode() === 'buttons'" (change)="preferences.setPitchBendMode('buttons')" /><span class="flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-black/5 text-xs dark:bg-white/5 peer-checked:border-accent peer-checked:bg-accent/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent">+/- Buttons</span></label>
+    </div>
+  </fieldset>
+  </div>
   <label class="mt-3 flex cursor-pointer items-center justify-between gap-4 border-t border-black/10 pt-3 text-sm dark:border-white/10">
     Mute Button
     <input type="checkbox" role="switch" class="peer sr-only" [checked]="preferences.showMute()" (change)="preferences.toggleMuteButton(); audio.setMuted(false)" />
@@ -198,6 +188,14 @@
       aria-hidden="true"
     ></span>
   </label>
+  <label class="mt-3 flex cursor-pointer items-center justify-between gap-4 border-t border-black/10 pt-3 text-sm dark:border-white/10">
+    Keep Screen Awake
+    <input type="checkbox" role="switch" class="peer sr-only" [checked]="preferences.keepScreenOn()" (change)="preferences.toggleKeepScreenOn()" />
+    <span class="relative h-6 w-11 shrink-0 rounded-full bg-neutral-300 transition-colors after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-accent peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"></span>
+  </label>
+  @if (preferences.keepScreenOn()) {
+    <p role="status" class="mt-2 text-xs text-neutral-500 dark:text-neutral-400">{{ screenAwake.active() ? 'Screen wake lock active' : screenAwake.notice() || 'Requesting screen wake lock…' }}</p>
+  }
   <button
     type="button"
     appPointerAction
@@ -208,8 +206,4 @@
     <span>Version {{ version }}</span>
     <span>What's New <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
   </button>
-  <button type="button" class="mt-2 min-h-11 w-full text-left text-xs text-neutral-500 dark:text-neutral-400" appPointerAction (activated)="inspectLayout()" [attr.aria-expanded]="!!layoutReport()">Layout diagnostics</button>
-  @if (layoutReport()) {
-    <pre class="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-black/5 p-2 text-[10px] dark:bg-white/5">{{ layoutReport() }}</pre>
-  }
 </div>

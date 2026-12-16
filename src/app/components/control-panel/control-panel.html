@@ -1,26 +1,26 @@
 <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 [@media(max-height:700px)]:gap-2">
   <div class="grid min-w-0 shrink-0 gap-2">
     <div
-      class="flex items-center justify-between gap-3 text-sm tabular-nums text-slate-600 dark:text-[rgba(244,239,229,0.72)]"
+      class="flex min-w-0 items-center gap-2 text-sm tabular-nums text-slate-600 dark:text-[rgba(244,239,229,0.72)]"
     >
-      <span>{{ audio.currentTimeText() }}</span>
-      @if (audio.buffer()) {
-        <span class="min-w-0 truncate rounded-md bg-[color-mix(in_srgb,var(--app-foreground,#0f172a)_50%,transparent)] px-2 py-1 text-xs font-bold tracking-wide text-[var(--app-background)]" aria-live="polite">
+      <span class="shrink-0 whitespace-nowrap">{{ audio.currentTimeText() }}</span>
+      <div role="region" aria-label="Track information" tabindex="0" class="min-w-0 flex-1 touch-pan-x overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        <div class="flex w-max min-w-full items-center justify-center gap-1.5 whitespace-nowrap py-1 text-xs text-slate-900 dark:text-[#f4efe5] [&>span]:flex [&>span]:shrink-0 [&>span]:items-center [&>span]:gap-1.5 [&>span]:rounded-[10px] [&>span]:bg-[#e5e0d7] [&>span]:px-2 [&>span]:py-2 dark:[&>span]:bg-[#1b1b1b]">
           @if (analysis.bpmText(); as bpm) {
-            <span>{{ bpm }} BPM</span>
-          }
-          @if (analysis.bpmText() && analysis.keyText()) {
-            <span class="opacity-50"> · </span>
+            <span><strong class="inline-block w-[5ch] shrink-0 text-right font-semibold tabular-nums">{{ bpm }}</strong><small class="text-[9px] text-neutral-600 dark:text-neutral-400">BPM</small></span>
           }
           @if (analysis.keyText(); as key) {
-            <span>{{ key }}</span>
+            <span aria-label="Key"><strong class="font-semibold">{{ key }}</strong></span>
           }
-          @if (analysis.analyzing() || audio.waveformLoading()) {
-            <span class="inline-block h-3 w-24 animate-pulse rounded bg-neutral-300 motion-reduce:animate-none dark:bg-neutral-700" aria-label="Analyzing BPM and key"></span>
+          @if (audio.fileInfo().format || bitrateText()) {
+            <span aria-label="Audio format and bitrate"><strong class="font-semibold">{{ audio.fileInfo().format }}</strong>@if (bitrateText(); as bitrate) {<small class="text-[10px] text-neutral-600 dark:text-neutral-400">{{ bitrate }}</small>}</span>
           }
-        </span>
-      }
-      <span>{{ audio.durationText() }}</span>
+          @if (audio.metadataLoading() || analysis.analyzing()) {
+            <span role="status" aria-label="Analyzing track information"><span class="h-3 w-16 animate-pulse rounded bg-neutral-300 motion-reduce:animate-none dark:bg-neutral-700"></span></span>
+          }
+        </div>
+      </div>
+      <button type="button" class="min-h-11 shrink-0 whitespace-nowrap rounded px-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" appPointerAction (activated)="showRemaining.set(!showRemaining())" [attr.aria-label]="showRemaining() ? 'Remaining time, show total duration' : 'Total duration, show remaining time'" [attr.aria-pressed]="showRemaining()">{{ endTimeText() }}</button>
     </div>
     @if (preferences.showWaveform()) {
       <app-waveform class="block min-w-0" />
@@ -28,6 +28,7 @@
   </div>
   <ng-content select="[vinyl]" />
   <ng-content select="[pitch]" />
+  @if (preferences.showCues()) {
   <div class="grid shrink-0 grid-cols-4 gap-2">
     @for (index of cues.indices(); track index) {
       @let cueTime = cues.times()[index];
@@ -64,10 +65,11 @@
       </button>
     }
   </div>
+  }
 
-  <div data-transport-controls class="grid shrink-0 gap-2" [style.grid-template-columns]="'repeat(' + transportColumns() + ', minmax(0,1fr))'">
+  <div data-transport-controls class="grid shrink-0 gap-2 [&>button]:rounded-2xl" [style.grid-template-columns]="'repeat(' + transportColumns() + ', minmax(0,1fr))'">
     <button
-      class="min-h-[3.2rem] px-2 py-[0.8rem] rounded-full border-0 [background:linear-gradient(135deg,var(--accent-soft),var(--accent))] text-[#1c0d06] transition-[transform,background,opacity] duration-[140ms] disabled:opacity-[0.42] disabled:cursor-not-allowed enabled:hover:-translate-y-px"
+      class="min-h-[3.2rem] px-2 py-[0.8rem] rounded-2xl border-0 bg-accent text-[#1c0d06] transition-opacity duration-[140ms] disabled:opacity-[0.42] disabled:cursor-not-allowed enabled:hover:opacity-90"
       type="button"
       [attr.aria-label]="audio.isPlaying() ? 'Pause' : 'Play'"
       [disabled]="!audio.trackReady()"
@@ -125,15 +127,11 @@
     </button>
     }
     @if (preferences.showLoop()) {
-      <button type="button" class="relative min-h-[3.2rem] rounded-full border border-black/10 bg-black/5 px-1 py-2 text-slate-900 disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-[#f4efe5] aria-pressed:border-accent-500 aria-pressed:bg-accent-500/20 aria-pressed:text-accent-600 dark:aria-pressed:text-accent-300"
-        [disabled]="!audio.trackReady()" [attr.aria-pressed]="!!audio.activeLoop()"
-        [attr.aria-label]="audio.activeLoop() ? 'Exit loop' : 'Set ' + preferences.loopBeats() + '-beat loop'"
-        title="Tap to toggle loop. Hold to cycle 4, 8, 16, 32 beats"
-        appPointerAction [activateOnRelease]="true" [longPress]="true" (longPressed)="cycleLoop()" (activated)="audio.toggleRegionLoop(analysis.analysis()?.bpm, preferences.loopBeats())">
-        <i class="bi bi-repeat" aria-hidden="true"></i>
-        <span class="block text-[10px] font-bold">LOOP</span>
-        <span class="absolute -right-1 -top-1 min-w-5 rounded-full border border-accent-500/30 bg-accent-100 px-1 text-[10px] font-bold leading-5 text-accent-800 dark:bg-accent-950 dark:text-accent-200">{{ audio.activeLoopBeats() ?? preferences.loopBeats() }}</span>
-      </button>
+      <div role="group" aria-label="Loop controls" class="grid min-h-[3.2rem] min-w-0 grid-cols-[1fr_1.6fr_1fr] overflow-hidden rounded-2xl border border-black/10 bg-black/5 text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-[#f4efe5]" [class.!border-accent-500]="!!audio.activeLoop()" [class.!bg-accent-500/20]="!!audio.activeLoop()" [class.!text-accent-600]="!!audio.activeLoop()" [class.dark:!text-accent-300]="!!audio.activeLoop()">
+        <button type="button" class="min-w-0 touch-none text-xs disabled:opacity-30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" aria-label="Shorten loop" [disabled]="loopIndex() === 0" appPointerAction (activated)="changeLoopSize(-1)"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <button type="button" class="flex min-w-0 flex-col items-center justify-center gap-0.5 border-x border-black/10 py-2 dark:border-white/10 disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" [disabled]="!audio.trackReady()" [attr.aria-pressed]="!!audio.activeLoop()" [attr.aria-label]="audio.activeLoop() ? 'Exit ' + loopLabel() + '-beat loop' : 'Set ' + loopLabel() + '-beat loop'" appPointerAction (activated)="audio.toggleRegionLoop(analysis.analysis()?.bpm, preferences.loopBeats())"><span class="text-xs font-bold tabular-nums">{{ loopLabel() }}</span><span class="text-[9px] font-bold">LOOP</span></button>
+        <button type="button" class="min-w-0 touch-none text-xs disabled:opacity-30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" aria-label="Lengthen loop" [disabled]="loopIndex() === lastLoopIndex" appPointerAction (activated)="changeLoopSize(1)"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
     }
   </div>
   @if (audio.loopMessage()) {

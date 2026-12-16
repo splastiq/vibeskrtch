@@ -64,6 +64,8 @@ export class AudioService implements OnDestroy {
   private demoTitle: string | null = null;
   private demoArtist: string | null = null;
   private demoMetadataReady = false;
+  private demoFileInfo: { format: string | null; bitrate: number | null } = { format: null, bitrate: null };
+  readonly fileInfo = signal<{ format: string | null; bitrate: number | null }>({ format: null, bitrate: null });
   readonly trackLoading = signal(true);
   readonly metadataLoading = signal(true);
   readonly waveformLoading = signal(false);
@@ -82,7 +84,7 @@ export class AudioService implements OnDestroy {
 
   private async loadMetadata(file: Blob, version: number, demo = false): Promise<void> {
     try {
-      const { artwork, displayName, title, artist } = await extractTrackMetadata(file);
+      const { artwork, displayName, title, artist, format, bitrate } = await extractTrackMetadata(file);
       if (this.destroyed) return;
       if (demo) {
         this.demoArtwork = artwork;
@@ -90,12 +92,14 @@ export class AudioService implements OnDestroy {
         this.demoTitle = title;
         this.demoArtist = artist;
         this.demoMetadataReady = true;
+        this.demoFileInfo = { format, bitrate };
       }
       if (version === this.loadVersion) {
         this.setArtwork(artwork);
         if (displayName) this._trackName.set(displayName);
         this._trackTitle.set(title);
         this._trackArtist.set(artist);
+        this.fileInfo.set({ format, bitrate });
       }
     } catch (error) {
       console.warn('[metadata] unavailable', error);
@@ -113,6 +117,7 @@ export class AudioService implements OnDestroy {
   }
 
   private beginTrackLoad(): void {
+    this.fileInfo.set({ format: null, bitrate: null });
     this.trackLoading.set(true);
     this.metadataLoading.set(true);
     this.waveformLoading.set(false);
@@ -232,19 +237,21 @@ export class AudioService implements OnDestroy {
     this._scheduleSmoothing();
   }
 
-  resizeRegionLoop(bpm: number | null | undefined, beats: number): void {
+  resizeRegionLoop(bpm: number | null | undefined, beats: number): boolean {
     const active = this.activeLoop();
-    if (!active || !bpm || !this._s.buffer) return;
+    if (!active) return true;
+    if (!bpm || !this._s.buffer) return false;
     const region = createLoopRegion(active.start, this._s.buffer.duration, bpm, beats);
     if (!region) {
       this.loopMessage.set('Not enough track remaining for ' + beats + ' beats.');
-      return;
+      return false;
     }
     this.activeLoop.set(region);
     this.activeLoopBeats.set(beats);
     this.loopMessage.set('');
     this._scheduleSmoothing();
     this.requestFrame();
+    return true;
   }
   readonly isReversed = signal(false);
   readonly audioReady = signal(false);
@@ -807,6 +814,7 @@ export class AudioService implements OnDestroy {
         if (this.demoDisplayName) this._trackName.set(this.demoDisplayName);
         this._trackTitle.set(this.demoTitle);
         this._trackArtist.set(this.demoArtist);
+        this.fileInfo.set(this.demoFileInfo);
         this.metadataLoading.set(false);
         return;
       }

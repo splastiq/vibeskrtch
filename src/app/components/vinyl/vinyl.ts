@@ -6,6 +6,8 @@ import {
   inject,
   viewChild,
   ChangeDetectionStrategy,
+  effect,
+  untracked,
 } from '@angular/core';
 import { AudioService } from '../../services/audio.service';
 import { PreferencesService } from '../../services/preferences.service';
@@ -55,6 +57,9 @@ export class VinylComponent {
   private scratchPointer: number | null = null;
 
   constructor() {
+    effect(() => {
+      if (this.preferences.pitchBendMode() !== 'label') untracked(() => this.endLabelGesture());
+    });
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       const host: HTMLElement = this.elRef.nativeElement;
@@ -91,7 +96,7 @@ export class VinylComponent {
     const { angle, radius } = this.pointerAngle(event);
     // Measure the label itself because the rotor's bounding box changes as it spins.
     const labelRadius = this.label().nativeElement.offsetWidth / 2;
-    if (radius <= labelRadius) {
+    if (radius <= labelRadius && this.preferences.pitchBendMode() === 'label') {
       if (!this.audio.buffer()) return;
       this.labelGesture = {
         pointerId: event.pointerId,

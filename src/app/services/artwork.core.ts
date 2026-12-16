@@ -7,6 +7,9 @@ export interface TrackMetadata {
   displayName: string | null;
   title: string | null;
   artist: string | null;
+  format: string | null;
+  /** Encoded bitrate in bits per second, as reported by the metadata parser. */
+  bitrate: number | null;
 }
 
 /**
@@ -42,6 +45,8 @@ export const EMPTY_METADATA: TrackMetadata = {
   displayName: null,
   title: null,
   artist: null,
+  format: null,
+  bitrate: null,
 };
 
 export function describeError(error: unknown): string {
@@ -95,9 +100,13 @@ export async function parseTrackMetadata(
   const artist = metadata.common.artist?.trim() || null;
   const title = metadata.common.title?.trim() || null;
   const displayName = artist && title ? `${artist} - ${title}` : null;
+  const format = /layer\s*3/i.test(metadata.format.codec ?? '') ? 'MP3'
+    : metadata.format.container || metadata.format.codec || null;
+  const bitrate = metadata.format.bitrate;
+  const technical = { format, bitrate: bitrate && Number.isFinite(bitrate) && bitrate > 0 ? bitrate : null };
   const picture = selectCover(metadata.common.picture);
   if (!picture || !SUPPORTED_FORMATS.includes(picture.format)) {
-    return { ...EMPTY_METADATA, displayName, title, artist };
+    return { ...EMPTY_METADATA, displayName, title, artist, ...technical };
   }
   const original = new Blob([new Uint8Array(picture.data).buffer], { type: picture.format });
   const resized = await downscaleWithOffscreenCanvas(original);
@@ -107,5 +116,6 @@ export async function parseTrackMetadata(
     displayName,
     title,
     artist,
+    ...technical,
   };
 }
