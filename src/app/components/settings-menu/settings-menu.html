@@ -21,7 +21,7 @@
     <legend class="mb-2 text-sm">Accent Color</legend>
     <div class="grid grid-cols-6 gap-2">
       @for (option of accents; track option.id) {
-        <button type="button" class="grid h-9 place-items-center rounded-lg border-2 border-transparent outline-none aria-pressed:border-current focus-visible:ring-2 focus-visible:ring-accent" [style.background-color]="option.color" [attr.aria-label]="option.name" [attr.aria-pressed]="preferences.accent() === option.id" appPointerAction (activated)="preferences.setAccent(option.id)">
+        <button type="button" class="grid h-9 place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent" [style.background-color]="option.color" [attr.aria-label]="option.name" [attr.aria-pressed]="preferences.accent() === option.id" appPointerAction (activated)="preferences.setAccent(option.id)">
           @if (preferences.accent() === option.id) { <i class="bi bi-check-lg text-black" aria-hidden="true"></i> }
         </button>
       }
@@ -43,7 +43,7 @@
           [checked]="preferences.cueCount() === 4"
           (change)="preferences.setCueCount(4)"
         />
-        <span class="flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-black/5 text-sm dark:bg-white/5 peer-checked:border-accent-500 peer-checked:bg-accent-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500">4 points</span>
+        <span class="flex min-h-11 items-center justify-center rounded-lg bg-black/5 text-sm dark:bg-white/5 peer-checked:bg-accent-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500">4 points</span>
       </label>
       <label class="relative min-w-0 cursor-pointer">
         <input
@@ -53,7 +53,7 @@
           [checked]="preferences.cueCount() === 8"
           (change)="preferences.setCueCount(8)"
         />
-        <span class="flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-black/5 text-sm dark:bg-white/5 peer-checked:border-accent-500 peer-checked:bg-accent-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500">8 points</span>
+        <span class="flex min-h-11 items-center justify-center rounded-lg bg-black/5 text-sm dark:bg-white/5 peer-checked:bg-accent-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500">8 points</span>
       </label>
     </div>
   </fieldset>
@@ -63,7 +63,7 @@
       @for (range of [8, 16, 50, 100]; track range) {
         <label class="relative min-w-0 cursor-pointer">
           <input type="radio" name="pitch-range" class="peer sr-only" [checked]="preferences.pitchRange() === range" (change)="preferences.setPitchRange(range)" />
-          <span class="flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-black/5 text-xs tabular-nums dark:bg-white/5 peer-checked:border-accent-500 peer-checked:bg-accent-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500">{{ range }}%</span>
+          <span class="flex min-h-11 items-center justify-center rounded-lg bg-black/5 text-xs tabular-nums dark:bg-white/5 peer-checked:bg-accent-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500">{{ range }}%</span>
         </label>
       }
     </div>
@@ -83,7 +83,7 @@
           [checked]="preferences.theme() === theme.value"
           (change)="preferences.setTheme(theme.value)"
         />
-        <span class="flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-black/5 text-xs dark:bg-white/5 peer-checked:border-accent-500 peer-checked:bg-accent-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500">{{ theme.label }}</span>
+        <span class="flex min-h-11 items-center justify-center rounded-lg bg-black/5 text-xs dark:bg-white/5 peer-checked:bg-accent-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500">{{ theme.label }}</span>
       </label>
     }
     </div>
@@ -143,8 +143,8 @@
   <fieldset>
     <legend class="mb-2 text-sm">Pitch Bend</legend>
     <div class="grid grid-cols-2 gap-2">
-      <label class="relative min-w-0 cursor-pointer"><input type="radio" name="pitch-bend-mode" class="peer sr-only" [checked]="preferences.pitchBendMode() === 'label'" (change)="preferences.setPitchBendMode('label')" /><span class="flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-black/5 text-xs dark:bg-white/5 peer-checked:border-accent peer-checked:bg-accent/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent">Record Label</span></label>
-      <label class="relative min-w-0 cursor-pointer"><input type="radio" name="pitch-bend-mode" class="peer sr-only" [checked]="preferences.pitchBendMode() === 'buttons'" (change)="preferences.setPitchBendMode('buttons')" /><span class="flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-black/5 text-xs dark:bg-white/5 peer-checked:border-accent peer-checked:bg-accent/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent">+/- Buttons</span></label>
+      <label class="relative min-w-0 cursor-pointer"><input type="radio" name="pitch-bend-mode" class="peer sr-only" [checked]="preferences.pitchBendMode() === 'label'" (change)="preferences.setPitchBendMode('label')" /><span class="flex min-h-11 items-center justify-center rounded-lg bg-black/5 text-xs dark:bg-white/5 peer-checked:bg-accent/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent">Record Label</span></label>
+      <label class="relative min-w-0 cursor-pointer"><input type="radio" name="pitch-bend-mode" class="peer sr-only" [checked]="preferences.pitchBendMode() === 'buttons'" (change)="preferences.setPitchBendMode('buttons')" /><span class="flex min-h-11 items-center justify-center rounded-lg bg-black/5 text-xs dark:bg-white/5 peer-checked:bg-accent/15 peer-focus-visible:ring-2 peer-focus-visible:ring-accent">+/- Buttons</span></label>
     </div>
   </fieldset>
   </div>
@@ -200,7 +200,7 @@
     type="button"
     appPointerAction
     (activated)="openWhatsNew()"
-    class="mt-4 flex min-h-11 w-full items-center justify-between border-t border-black/10 pt-3 text-xs text-neutral-500 hover:text-accent-600 dark:border-white/10 dark:text-neutral-400 dark:hover:text-accent-300"
+    class="mt-4 flex min-h-11 w-full items-center justify-between pt-3 text-xs text-neutral-500 hover:text-accent-600 dark:text-neutral-400 dark:hover:text-accent-300"
     aria-label="Open What's New"
   >
     <span>Version {{ version }}</span>

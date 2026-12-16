@@ -1,19 +1,20 @@
 <div [class]="wrapperClass()">
   <p class="relative m-0 grid w-max whitespace-nowrap text-sm tabular-nums text-neutral-900 dark:text-neutral-100">
-    <span class="invisible" aria-hidden="true">+100.0%</span>
+    <span class="invisible col-start-1 row-start-1" aria-hidden="true">+100.0%</span>
+    <span class="invisible col-start-1 row-start-1" aria-hidden="true">-100.0%</span>
     <span class="absolute inset-y-0 left-0 flex items-center font-bold uppercase tracking-wide">Pitch</span>
   </p>
   <div [class]="sliderWrapClass()">
     @if (layout() === 'bottom') {
-      <button type="button" class="flex h-11 min-w-7 shrink-0 items-center justify-center font-bold" aria-label="Decrease pitch by 0.1 percent" appPointerAction (activated)="stepPitch(-1)">-</button>
+      <button type="button" class="flex h-11 w-6 shrink-0 items-center justify-start pl-1 font-bold deck:w-7 deck:justify-center deck:pl-0" aria-label="Decrease pitch by 0.1 percent" appPointerAction (activated)="stepPitch(-1)">-</button>
     }
     <div
       #pitchTrack
-      class="relative h-[var(--pitch-track-h)] w-6 rounded-full border border-black/10 bg-black/5 touch-none cursor-ns-resize outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-white/[0.12] dark:bg-white/[0.04] group-[.is-horizontal]:h-6 group-[.is-horizontal]:w-auto group-[.is-horizontal]:flex-1 group-[.is-horizontal]:cursor-ew-resize"
+      class="relative h-[var(--pitch-track-h)] w-6 rounded-full bg-black/5 touch-none cursor-ns-resize outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:bg-white/[0.04] group-[.is-horizontal]:h-6 group-[.is-horizontal]:w-auto group-[.is-horizontal]:flex-1 group-[.is-horizontal]:cursor-ew-resize"
       role="slider"
       tabindex="0"
-      aria-label="Pitch. Double-tap to reset to zero"
-      title="Double-tap to reset pitch"
+      aria-label="Pitch. Double-tap the thumb or press 0 to reset"
+      title="Double-tap the thumb to reset pitch"
       [attr.aria-orientation]="layout() === 'bottom' ? 'horizontal' : 'vertical'"
       [attr.aria-valuemin]="-pitchRange()"
       [attr.aria-valuemax]="pitchRange()"
@@ -34,7 +35,8 @@
         aria-hidden="true"
       ></span>
       <span
-        class="pointer-events-none absolute left-1/2 flex h-5 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md border-0 bg-accent group-[.is-horizontal]:top-1/2 group-[.is-horizontal]:left-0 group-[.is-horizontal]:h-9 group-[.is-horizontal]:w-5"
+        #pitchThumb
+        class="absolute left-1/2 flex h-5 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md border-0 bg-accent group-[.is-horizontal]:top-1/2 group-[.is-horizontal]:left-0 group-[.is-horizontal]:h-9 group-[.is-horizontal]:w-5"
         [style.top.%]="layout() === 'side' ? audio.pitchThumbTop() : null"
         [style.left.%]="layout() === 'bottom' ? audio.pitchThumbTop() : null"
         aria-hidden="true"
@@ -45,11 +47,12 @@
         <button type="button" aria-label="Decrease pitch by 0.1 percent" appPointerAction (activated)="stepPitch(-1)">-</button><span>0</span><button type="button" aria-label="Increase pitch by 0.1 percent" appPointerAction (activated)="stepPitch(1)">+</button>
       </div>
     } @else {
-      <button type="button" class="flex h-11 min-w-7 shrink-0 items-center justify-center font-bold" aria-label="Increase pitch by 0.1 percent" appPointerAction (activated)="stepPitch(1)">+</button>
+      <button type="button" class="flex h-11 w-6 shrink-0 items-center justify-end pr-1 font-bold deck:w-7 deck:justify-center deck:pr-0" aria-label="Increase pitch by 0.1 percent" appPointerAction (activated)="stepPitch(1)">+</button>
     }
   </div>
   <p class="m-0 grid w-max shrink-0 whitespace-nowrap text-right text-sm tabular-nums">
     <span class="invisible col-start-1 row-start-1" aria-hidden="true">+100.0%</span>
+    <span class="invisible col-start-1 row-start-1" aria-hidden="true">-100.0%</span>
     <span class="col-start-1 row-start-1">{{ audio.pitchText() }}</span>
   </p>
 </div>

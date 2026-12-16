@@ -1,10 +1,11 @@
 <div>
+  @let loading = audio.trackLoading() || audio.waveformLoading();
   <div
     #container
-    class="relative h-16 overflow-hidden rounded-[0.6rem] border border-black/10 bg-black/5 dark:border-white/[0.06] dark:bg-black/[0.22]"
-    [class.cursor-pointer]="audio.buffer()"
+    class="relative h-16 overflow-hidden rounded-[0.6rem] bg-[var(--track-surface)]"
+    [class.cursor-pointer]="audio.buffer() && !loading"
     [style.touch-action]="'none'"
-    (pointerdown)="onPointerDown($event)"
+    (pointerdown)="!loading && onPointerDown($event)"
     (pointerup)="onPointerUp($event)"
     (pointercancel)="onPointerUp($event)"
     (lostpointercapture)="onPointerUp($event)"
@@ -45,11 +46,9 @@
         ></div>
       </div>
     }
-    @if (audio.trackLoading() || audio.waveformLoading()) {
-      <div role="status" aria-label="Preparing waveform" class="pointer-events-none absolute inset-0 flex animate-pulse items-center justify-between gap-1 bg-[var(--app-background)] px-3 motion-reduce:animate-none">
-        @for (height of [20, 40, 65, 35, 80, 55, 90, 45, 70, 30, 60, 85, 40, 75, 50, 25, 65, 45, 80, 35]; track $index) {
-          <span class="flex-1 rounded-sm bg-neutral-300 dark:bg-neutral-700" [style.height.%]="height"></span>
-        }
+    @if (loading) {
+      <div role="status" aria-label="Preparing waveform" class="pointer-events-none absolute inset-0 bg-[var(--app-background)]">
+        <div class="skeleton-shimmer h-full bg-[var(--track-surface)]"></div>
       </div>
     } @else if (!audio.buffer()) {
       <span

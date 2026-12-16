@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { AudioService } from '../../services/audio.service';
 import { CueService } from '../../services/cue.service';
 import { PreferencesService } from '../../services/preferences.service';
@@ -12,7 +13,7 @@ import { LOOP_BEAT_SIZES, loopSizeLabel } from '../../services/loop.helpers';
   selector: 'app-control-panel',
   templateUrl: './control-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [WaveformComponent, PointerActionDirective],
+  imports: [WaveformComponent, PointerActionDirective, NgTemplateOutlet],
   host: { '(window:blur)': 'releaseMute(); cues.onPointerUp()' },
 })
 export class ControlPanelComponent implements OnDestroy {

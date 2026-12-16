@@ -164,7 +164,6 @@ export class AudioService implements OnDestroy {
     lastDragTime: 0,
     dragVelocity: 0,
     pitchPercent: 0,
-    pitchPointerId: null,
     visualRotation: 0,
     lastVisualPlayhead: 0,
     seekSmoothingSamples: 0,
@@ -991,44 +990,6 @@ export class AudioService implements OnDestroy {
       this.motorRamp.total = this.motorRamp.remaining;
     }
     this._pitchPercent.set(s.pitchPercent);
-  }
-
-  beginPitchDrag(
-    pointerId: number,
-    clientPos: number,
-    trackEl: HTMLElement,
-    horizontal = false,
-  ): void {
-    this._s.pitchPointerId = pointerId;
-    this._updatePitchFromPointer(clientPos, trackEl, horizontal);
-  }
-
-  updatePitchDrag(
-    pointerId: number,
-    clientPos: number,
-    trackEl: HTMLElement,
-    horizontal = false,
-  ): void {
-    if (pointerId !== this._s.pitchPointerId) return;
-    this._updatePitchFromPointer(clientPos, trackEl, horizontal);
-  }
-
-  endPitchDrag(pointerId: number): void {
-    if (pointerId !== this._s.pitchPointerId) return;
-    this._s.pitchPointerId = null;
-  }
-
-  private _updatePitchFromPointer(
-    clientPos: number,
-    trackEl: HTMLElement,
-    horizontal = false,
-  ): void {
-    const rect = trackEl.getBoundingClientRect();
-    const ratio = horizontal
-      ? clamp((clientPos - rect.left) / rect.width, 0, 1)
-      : clamp((clientPos - rect.top) / rect.height, 0, 1);
-    const range = this.pitchRange();
-    this.setPitchPercent(ratio * range * 2 - range);
   }
 
   // ── Vinyl drag / scratch ─────────────────────────────────────────────────

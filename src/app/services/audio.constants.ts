@@ -21,7 +21,6 @@ export interface InternalState {
   lastDragTime: number;
   dragVelocity: number;
   pitchPercent: number;
-  pitchPointerId: number | null;
   visualRotation: number;
   lastVisualPlayhead: number;
   seekSmoothingSamples: number;
