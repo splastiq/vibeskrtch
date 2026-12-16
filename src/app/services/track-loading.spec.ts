@@ -50,6 +50,37 @@ describe('track preparation readiness', () => {
     vi.restoreAllMocks(); vi.unstubAllGlobals();
   });
 
+  it('sends transport and scratch changes without animation frames and coalesces rapid moves', async () => {
+    await audio.loadTrack(file('loop.mp3'));
+    audio.finishWaveformPreparation(audio.buffer()!);
+    vi.spyOn(audio, 'unlockAudioSync').mockImplementation(() => {});
+    vi.spyOn(performance, 'now').mockReturnValue(100);
+    const postMessage = vi.fn();
+    Object.assign(audio, {
+      worklet: { port: { postMessage, close: vi.fn() }, disconnect: vi.fn() },
+      workletBuffer: audio.buffer(),
+    });
+    const latest = () => postMessage.mock.calls.at(-1)![0].control;
+    audio.togglePlayback();
+    expect(latest().playing).toBe(true);
+    audio.toggleReverse();
+    expect(latest().targetSpeed).toBe(-1);
+    audio.togglePlayback();
+    expect(latest().playing).toBe(false);
+    audio.seekTo(2);
+    expect(latest().seek).toBe(2);
+    expect(audio.beginDrag(1, 0, 100)).toBe(true);
+    expect(latest().dragging).toBe(true);
+    audio.updateDrag(1, 0.1, 100);
+    const first = latest();
+    expect(first.seek).toBeGreaterThan(2);
+    audio.updateDrag(1, 0.2, 100);
+    expect(latest()).toBe(first);
+    audio.endDrag(1);
+    expect(latest().dragging).toBe(false);
+    expect(latest().seek).toBeGreaterThan(first.seek);
+  });
+
   it('does not enable playback until decoding, metadata and waveform are ready', async () => {
     const metadata = deferred<TrackMetadata>();
     vi.mocked(extractTrackMetadata).mockReturnValueOnce(metadata.promise);

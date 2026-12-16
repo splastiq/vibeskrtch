@@ -8,10 +8,13 @@ class VinylProcessor extends AudioWorkletProcessor {
   private readonly renderer = new VinylRenderer(sampleRate);
   private generation = 0;
   private frames = 0;
+  private awaitingAck = false;
   constructor() {
     super();
     this.port.onmessage = ({ data }) => {
-      if (data.type === 'track') {
+      if (data.type === 'position-ack') {
+        this.awaitingAck = false;
+      } else if (data.type === 'track') {
         this.generation = data.generation;
         this.renderer.load(data.left, data.right, data.sampleRate);
       } else if (data.type === 'control') this.renderer.update(data.control as TransportControl);
@@ -21,7 +24,9 @@ class VinylProcessor extends AudioWorkletProcessor {
     const [left, right] = outputs[0];
     this.renderer.process(left, right);
     this.frames += left.length;
-    if (this.frames >= sampleRate / 60) {
+    // Keep only one report in flight if the UI stalls. Audio continues independently.
+    if (!this.awaitingAck && this.frames >= sampleRate / 60) {
+      this.awaitingAck = true;
       this.frames = 0;
       this.port.postMessage({ generation: this.generation, revision: this.renderer.revision,
         position: this.renderer.position, speed: this.renderer.speed, advance: this.renderer.advance,

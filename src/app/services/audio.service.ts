@@ -40,7 +40,8 @@ export class AudioService implements OnDestroy {
   private workletBuffer: AudioBuffer | null = null;
   private workletGeneration = 0;
   private workletRevision = 0;
-  private workletControl = '';
+  private workletControl: TransportControl | null = null;
+  private lastScratchSend = -Infinity;
   private workletSeek = true;
   readonly audioEngine = signal<'loading' | 'worklet' | 'legacy'>('loading');
   readonly keyLockNotice = signal('');
@@ -219,7 +220,7 @@ export class AudioService implements OnDestroy {
   }
 
   toggleRegionLoop(bpm: number | null | undefined, beats: number): void {
-    if (this.activeLoop()) { this.clearRegionLoop(); return; }
+    if (this.activeLoop()) { this.clearRegionLoop(); this.syncWorklet(); return; }
     const buffer = this._s.buffer;
     if (!buffer) return;
     if (!bpm || !Number.isFinite(bpm) || bpm <= 0) {
@@ -235,18 +236,17 @@ export class AudioService implements OnDestroy {
     this.activeLoopBeats.set(beats);
     this.loopMessage.set('');
     this._scheduleSmoothing();
+    this.syncWorklet();
   }
 
   recallRegionLoop(region: LoopRegion, beats: number): boolean {
     const duration = this._s.buffer?.duration ?? 0;
     if (!Number.isFinite(region.start) || !Number.isFinite(region.end) || region.start < 0 ||
         region.end <= region.start || region.end > duration || !LOOP_BEAT_SIZES.some(size => size === beats)) return false;
-    this.seekTo(region.start);
     this.activeLoop.set({ start: region.start, end: region.end });
     this.activeLoopBeats.set(beats);
     this.loopMessage.set('');
-    this._scheduleSmoothing();
-    this.requestFrame();
+    this.seekTo(region.start);
     return true;
   }
 
@@ -263,6 +263,7 @@ export class AudioService implements OnDestroy {
     this.activeLoopBeats.set(beats);
     this.loopMessage.set('');
     this._scheduleSmoothing();
+    this.syncWorklet();
     this.requestFrame();
     return true;
   }
@@ -641,6 +642,8 @@ export class AudioService implements OnDestroy {
       const node = new AudioWorkletNode(ctx, 'vinyl-renderer', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
       this.worklet = node;
       node.port.onmessage = ({ data }) => {
+        // Even obsolete reports must release the processor's reporting slot.
+        node.port.postMessage({ type: 'position-ack' });
         if (data.generation !== this.workletGeneration || data.revision !== this.workletRevision || this.workletSeek) return;
         const s = this._s;
         s.playhead = data.position;
@@ -698,7 +701,7 @@ export class AudioService implements OnDestroy {
       if (this.workletBuffer) {
         this.workletBuffer = null;
         node.port.postMessage({ type: 'track', generation: ++this.workletGeneration, sampleRate: 44100, left: new Float32Array(0), right: new Float32Array(0) });
-        this.workletControl = '';
+        this.workletControl = null;
       }
       return;
     }
@@ -708,17 +711,23 @@ export class AudioService implements OnDestroy {
       const right = new Float32Array(s.buffer.getChannelData(s.buffer.numberOfChannels > 1 ? 1 : 0));
       node.port.postMessage({ type: 'track', generation: ++this.workletGeneration, sampleRate: s.buffer.sampleRate, left, right }, [left.buffer, right.buffer]);
       this.workletSeek = true;
-      this.workletControl = '';
+      this.workletControl = null;
     }
+    const previous = this.workletControl;
+    const ramp = this.motorRamp;
+    if (!this.workletSeek && previous && previous.playing === s.isPlaying &&
+        previous.dragging === s.isDragging && previous.targetSpeed === s.targetSpeed &&
+        previous.repeat === this.isLooping() && previous.keyLock === this.keyLock() &&
+        previous.loop === this.activeLoop() && previous.ramp?.from === ramp?.from &&
+        previous.ramp?.to === ramp?.to && previous.ramp?.total === ramp?.total) return;
     const control: TransportControl = {
       revision: 0, playing: s.isPlaying, dragging: s.isDragging, targetSpeed: s.targetSpeed,
       repeat: this.isLooping(), keyLock: this.keyLock(), loop: this.activeLoop(),
       ramp: this.motorRamp ? { from: this.motorRamp.from, to: this.motorRamp.to, total: this.motorRamp.total } : null,
       ...(this.workletSeek ? { seek: s.playhead } : {}),
     };
-    const signature = JSON.stringify(control);
-    if (signature === this.workletControl && !this.workletSeek) return;
-    this.workletControl = signature;
+    this.workletControl = control;
+    if (s.isDragging) this.lastScratchSend = performance.now();
     this.workletSeek = false;
     control.revision = ++this.workletRevision;
     node.port.postMessage({ type: 'control', control });
@@ -896,6 +905,7 @@ export class AudioService implements OnDestroy {
       this.preparePlaybackPosition();
       s.targetSpeed = this._baseSpeed();
     }
+    this.syncWorklet();
   }
 
   private preparePlaybackPosition(): void {
@@ -918,7 +928,6 @@ export class AudioService implements OnDestroy {
   togglePlayback(): void {
     const s = this._s;
     if (!s.buffer || !this.trackReady()) return;
-    this.workletSeek = true;
 
     // Record intent immediately; a pending iOS resume must not queue toggles.
     this.unlockAudioSync();
@@ -936,6 +945,7 @@ export class AudioService implements OnDestroy {
 
     this._isPlaying.set(s.isPlaying);
     this._trackStatus.set(s.isPlaying ? 'Playing' : 'Paused');
+    this.syncWorklet();
     this._startAnimationLoop();
     this.scheduleIdleSuspend();
   }
@@ -949,6 +959,7 @@ export class AudioService implements OnDestroy {
     s.lastVisualPlayhead = s.playhead;
     this._scheduleSmoothing();
     this._playhead.set(s.playhead);
+    this.syncWorklet();
     this.requestFrame();
   }
 
@@ -965,6 +976,7 @@ export class AudioService implements OnDestroy {
     this._scheduleSmoothing();
     this._playhead.set(0);
     this._trackStatus.set(s.isPlaying ? 'Playing from the beginning' : 'At the beginning');
+    this.syncWorklet();
     this.requestFrame();
   }
 
@@ -1035,6 +1047,8 @@ export class AudioService implements OnDestroy {
 
     this._isDragging.set(true);
     this._trackStatus.set('Manual record control');
+    this.syncWorklet();
+    this.lastScratchSend = -Infinity;
     this._startAnimationLoop();
     this.scheduleIdleSuspend();
     return true;
@@ -1061,6 +1075,8 @@ export class AudioService implements OnDestroy {
     s.targetSpeed = s.dragVelocity;
     s.lastDragAngle = angle;
     s.lastDragTime = now;
+    // Send the first movement immediately; coalesce bursts until the next frame or release.
+    if (now - this.lastScratchSend >= 8) this.syncWorklet();
 
     const label =
       Math.abs(s.dragVelocity) < 0.12
@@ -1082,6 +1098,7 @@ export class AudioService implements OnDestroy {
     this._isDragging.set(false);
     this._isPlaying.set(s.isPlaying);
     this._trackStatus.set(s.isPlaying ? 'Playing' : 'Paused');
+    this.syncWorklet();
     this.scheduleIdleSuspend();
   }
 }

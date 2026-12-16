@@ -50,9 +50,7 @@ export class VinylRenderer {
   }
 
   private reset(): void {
-    this.tempo.reset();
     this.mode = '';
-    this.smoothRemaining = Math.round(this.outputRate * 0.005);
   }
 
   update(next: TransportControl): void {
@@ -99,7 +97,12 @@ export class VinylRenderer {
     this.keyLockBypassed = c.keyLock && c.playing && !c.dragging && (Math.abs(c.targetSpeed) < 0.25 || Math.abs(c.targetSpeed) > 2.5);
     const locked = c.keyLock && c.playing && !c.dragging && !this.ramp && !this.keyLockBypassed;
     const mode = locked ? `lock:${Math.sign(c.targetSpeed)}` : 'vinyl';
-    if (mode !== this.mode) { this.tempo.reset(); this.mode = mode; this.smoothRemaining = Math.round(this.outputRate * 0.005); }
+    if (mode !== this.mode) {
+      // Only Key Lock consumes the stretch buffers. Never clear them per scratch move.
+      if (locked) this.tempo.reset();
+      this.mode = mode;
+      this.smoothRemaining = Math.round(this.outputRate * 0.005);
+    }
     if (locked) {
       // WSOLA pulls original-pitch PCM; tempo changes never resample the source pitch.
       this.speed = c.targetSpeed;

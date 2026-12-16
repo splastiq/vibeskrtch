@@ -24,6 +24,9 @@ it('registers the standalone worklet bundle and renders through its MessagePort 
   for (let b = 0; b < 400; b++) {
     const outputs = [[new Float32Array(128), new Float32Array(128)]];
     expect(processor.process([], outputs)).toBe(true);
+    if (b === 199) expect(messages).toHaveLength(1);
+    if (b >= 199) processor.port.onmessage({ data: { type: 'position-ack' } });
+    if (b === 200) expect(messages[1].position).toBeGreaterThan(0.6);
     for (const sample of outputs[0][0]) {
       expect(Number.isFinite(sample)).toBe(true);
       peak = Math.max(peak, Math.abs(sample));
