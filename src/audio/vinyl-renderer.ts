@@ -1,6 +1,8 @@
 import { cubicSample } from '../app/services/audio.helpers';
 import { SoundTouchTempo } from './soundtouch-tempo';
 
+const SCRATCH_TIMEOUT_SECONDS = 0.08;
+
 export interface TransportControl {
   revision: number;
   playing: boolean;
@@ -26,6 +28,8 @@ export class VinylRenderer {
   private lastLeft = 0;
   private lastRight = 0;
   private smoothSpeed = 0;
+  private scratchFramesRemaining = 0;
+  private targetSpeed = 0;
   position = 0;
   speed = 0;
   advance = 0;
@@ -43,6 +47,7 @@ export class VinylRenderer {
     this.right = right;
     this.sourceRate = sourceRate;
     this.position = this.speed = this.advance = 0;
+    this.targetSpeed = this.scratchFramesRemaining = 0;
     this.ramp = null;
     this.control = { ...this.control, playing: false, dragging: false, targetSpeed: 0, loop: null, ramp: null };
     this.ended = false;
@@ -66,10 +71,17 @@ export class VinylRenderer {
       this.ramp = { ...next.ramp, remaining: next.ramp.total };
       this.speed = next.ramp.from;
     } else if (!next.ramp) this.ramp = null;
-    if (next.targetSpeed !== this.control.targetSpeed) this.smoothSpeed = Math.round(this.outputRate * 0.015);
+    this.setTargetSpeed(next.targetSpeed);
+    this.scratchFramesRemaining = next.dragging && next.targetSpeed !== 0
+      ? Math.round(this.outputRate * SCRATCH_TIMEOUT_SECONDS) : 0;
     this.control = next;
     this.revision = next.revision;
     this.ended = false;
+  }
+
+  private setTargetSpeed(speed: number): void {
+    if (speed !== this.targetSpeed) this.smoothSpeed = Math.round(this.outputRate * 0.015);
+    this.targetSpeed = speed;
   }
 
   private normalize(): void {
@@ -119,8 +131,12 @@ export class VinylRenderer {
           const r = this.ramp;
           this.speed = r.from + (r.to - r.from) * (1 - --r.remaining / r.total);
           if (r.remaining <= 0) this.ramp = null;
-        } else if (this.smoothSpeed > 0) this.speed += (c.targetSpeed - this.speed) / this.smoothSpeed--;
-        else this.speed = c.targetSpeed;
+        } else {
+          // A stalled UI must not leave the last scratch velocity playing.
+          if (this.scratchFramesRemaining > 0 && --this.scratchFramesRemaining === 0) this.setTargetSpeed(0);
+          if (this.smoothSpeed > 0) this.speed += (this.targetSpeed - this.speed) / this.smoothSpeed--;
+          else this.speed = this.targetSpeed;
+        }
         this.normalize();
         if (Math.abs(this.speed) > 0.0001 && !this.ended) {
           const amp = Math.min(1, Math.pow(Math.abs(this.speed), 0.35));

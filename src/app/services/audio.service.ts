@@ -41,7 +41,9 @@ export class AudioService implements OnDestroy {
   private workletGeneration = 0;
   private workletRevision = 0;
   private workletControl: TransportControl | null = null;
-  private lastScratchSend = -Infinity;
+  private scratchRevisionInFlight: number | null = null;
+  private scratchSentAt = 0;
+  private reportedSlowScratchAck = false;
   private workletSeek = true;
   readonly audioEngine = signal<'loading' | 'worklet' | 'legacy'>('loading');
   readonly keyLockNotice = signal('');
@@ -129,6 +131,7 @@ export class AudioService implements OnDestroy {
     this._s.isPlaying = false;
     this._s.isDragging = false;
     this._s.targetSpeed = this._s.renderSpeed = 0;
+    this.updateMasterGain();
     this._buffer.set(null);
     this._isPlaying.set(false);
     this._isDragging.set(false);
@@ -294,11 +297,13 @@ export class AudioService implements OnDestroy {
   }
 
   private updateMasterGain(): void {
-    const { audioContext, masterGain } = this._s;
+    const { audioContext, masterGain, isPlaying, isDragging } = this._s;
     if (!audioContext || !masterGain) return;
+    // Close the output on pause without waiting for queued renderer commands.
+    const audible = !this.isMuted() && (isPlaying || isDragging || this.motorRamp !== null);
     const now = audioContext.currentTime;
     masterGain.gain.cancelScheduledValues(now);
-    masterGain.gain.setTargetAtTime(this.isMuted() ? 0 : this.volume() / 100, now, 0.003);
+    masterGain.gain.setTargetAtTime(audible ? this.volume() / 100 : 0, now, 0.003);
   }
 
   readonly duration = computed(() => this._buffer()?.duration ?? 0);
@@ -396,7 +401,7 @@ export class AudioService implements OnDestroy {
       }
     }
 
-    this.syncWorklet();
+    this.syncWorklet(s.isDragging);
     const duration = s.buffer?.duration ?? 0;
     const ph = clamp(s.playhead, 0, duration);
     const delta = ph - s.lastVisualPlayhead;
@@ -510,7 +515,7 @@ export class AudioService implements OnDestroy {
     }
     const processor = ctx.createScriptProcessor(1024, 1, 2);
     const masterGain = ctx.createGain();
-    masterGain.gain.value = this.isMuted() ? 0 : this.volume() / 100;
+    masterGain.gain.value = 0;
     const s = this._s;
 
     processor.onaudioprocess = (event: AudioProcessingEvent) => {
@@ -531,6 +536,7 @@ export class AudioService implements OnDestroy {
       const chR = buf.numberOfChannels > 1 ? buf.getChannelData(1) : chL;
       let ph = s.playhead;
       let speed = s.renderSpeed;
+      const hadRamp = this.motorRamp !== null;
       const step = this.motorRamp ? 0 : (s.targetSpeed - speed) / outL.length;
       // Signal reads and loop-invariant values are hoisted out of the
       // per-sample loop (≈48k iterations per second).
@@ -596,6 +602,7 @@ export class AudioService implements OnDestroy {
         s.targetSpeed = 0;
         speed = 0;
         this.motorRamp = null;
+        this.updateMasterGain();
         this._isPlaying.set(false);
         this._trackStatus.set('Track ended');
         this.scheduleIdleSuspend();
@@ -603,6 +610,7 @@ export class AudioService implements OnDestroy {
 
       s.playhead = ph;
       s.renderSpeed = speed;
+      if (hadRamp && !this.motorRamp && !s.isPlaying) this.updateMasterGain();
     };
 
     // iOS sometimes silences ScriptProcessorNode with 0 input channels.
@@ -643,7 +651,9 @@ export class AudioService implements OnDestroy {
       node.port.onmessage = ({ data }) => {
         // Even obsolete reports must release the processor's reporting slot.
         node.port.postMessage({ type: 'position-ack' });
-        if (data.generation !== this.workletGeneration || data.revision !== this.workletRevision || this.workletSeek) return;
+        if (data.generation !== this.workletGeneration) return;
+        this.acknowledgeScratch(data.revision);
+        if (data.revision !== this.workletRevision || this.workletSeek) return;
         const s = this._s;
         s.playhead = data.position;
         s.lastVisualPlayhead = data.position;
@@ -652,11 +662,15 @@ export class AudioService implements OnDestroy {
         this.audioUnderruns.set(data.underruns);
         if (this.motorRamp) {
           if (data.rampRemaining > 0) this.motorRamp.remaining = data.rampRemaining;
-          else this.motorRamp = null;
+          else {
+            this.motorRamp = null;
+            if (!s.isPlaying) this.updateMasterGain();
+          }
         }
         if (data.ended && s.isPlaying) {
           s.isPlaying = false;
           s.targetSpeed = 0;
+          this.updateMasterGain();
           this._isPlaying.set(false);
           this._trackStatus.set('Track ended');
           this.scheduleIdleSuspend();
@@ -668,6 +682,7 @@ export class AudioService implements OnDestroy {
         this._s.isDragging = false;
         this._s.targetSpeed = this._s.renderSpeed = 0;
         this.motorRamp = null;
+        this.updateMasterGain();
         this._isPlaying.set(false);
         this._isDragging.set(false);
         this.scheduleIdleSuspend();
@@ -692,7 +707,22 @@ export class AudioService implements OnDestroy {
     }
   }
 
-  private syncWorklet(): void {
+  private acknowledgeScratch(revision: number): void {
+    if (this.scratchRevisionInFlight !== null && revision >= this.scratchRevisionInFlight) {
+      this.scratchRevisionInFlight = null;
+      const delay = performance.now() - this.scratchSentAt;
+      if (delay > 120 && !this.reportedSlowScratchAck) {
+        this.reportedSlowScratchAck = true;
+        console.warn('[audio] Delayed scratch acknowledgement', {
+          roundTripMs: Math.round(delay),
+          baseLatency: this._s.audioContext?.baseLatency,
+          outputLatency: this._s.audioContext?.outputLatency,
+        });
+      }
+    }
+  }
+
+  private syncWorklet(scratchMove = false): void {
     const node = this.worklet;
     const s = this._s;
     if (!node) return;
@@ -701,6 +731,7 @@ export class AudioService implements OnDestroy {
         this.workletBuffer = null;
         node.port.postMessage({ type: 'track', generation: ++this.workletGeneration, sampleRate: 44100, left: new Float32Array(0), right: new Float32Array(0) });
         this.workletControl = null;
+        this.scratchRevisionInFlight = null;
       }
       return;
     }
@@ -711,7 +742,11 @@ export class AudioService implements OnDestroy {
       node.port.postMessage({ type: 'track', generation: ++this.workletGeneration, sampleRate: s.buffer.sampleRate, left, right }, [left.buffer, right.buffer]);
       this.workletSeek = true;
       this.workletControl = null;
+      this.scratchRevisionInFlight = null;
     }
+    // Keep at most one scratch update in flight. The next frame sends the latest
+    // pointer state, but begin/release and transport buttons never wait for it.
+    if (scratchMove && this.scratchRevisionInFlight !== null) return;
     const previous = this.workletControl;
     const ramp = this.motorRamp;
     if (!this.workletSeek && previous && previous.playing === s.isPlaying &&
@@ -726,9 +761,12 @@ export class AudioService implements OnDestroy {
       ...(this.workletSeek ? { seek: s.playhead } : {}),
     };
     this.workletControl = control;
-    if (s.isDragging) this.lastScratchSend = performance.now();
     this.workletSeek = false;
     control.revision = ++this.workletRevision;
+    if (scratchMove) {
+      this.scratchRevisionInFlight = control.revision;
+      this.scratchSentAt = performance.now();
+    }
     node.port.postMessage({ type: 'control', control });
   }
 
@@ -904,6 +942,7 @@ export class AudioService implements OnDestroy {
       this.preparePlaybackPosition();
       s.targetSpeed = this._baseSpeed();
     }
+    if (!s.isPlaying && !s.isDragging) this.updateMasterGain();
     this.syncWorklet();
   }
 
@@ -944,6 +983,7 @@ export class AudioService implements OnDestroy {
 
     this._isPlaying.set(s.isPlaying);
     this._trackStatus.set(s.isPlaying ? 'Playing' : 'Paused');
+    this.updateMasterGain();
     this.syncWorklet();
     this._startAnimationLoop();
     this.scheduleIdleSuspend();
@@ -975,6 +1015,7 @@ export class AudioService implements OnDestroy {
     this._scheduleSmoothing();
     this._playhead.set(0);
     this._trackStatus.set(s.isPlaying ? 'Playing from the beginning' : 'At the beginning');
+    this.updateMasterGain();
     this.syncWorklet();
     this.requestFrame();
   }
@@ -1008,8 +1049,8 @@ export class AudioService implements OnDestroy {
 
     this._isDragging.set(true);
     this._trackStatus.set('Manual record control');
+    this.updateMasterGain();
     this.syncWorklet();
-    this.lastScratchSend = -Infinity;
     this._startAnimationLoop();
     this.scheduleIdleSuspend();
     return true;
@@ -1036,8 +1077,7 @@ export class AudioService implements OnDestroy {
     s.targetSpeed = s.dragVelocity;
     s.lastDragAngle = angle;
     s.lastDragTime = now;
-    // Send the first movement immediately; coalesce bursts until the next frame or release.
-    if (now - this.lastScratchSend >= 8) this.syncWorklet();
+    this.syncWorklet(true);
 
     const label =
       Math.abs(s.dragVelocity) < 0.12
@@ -1059,6 +1099,7 @@ export class AudioService implements OnDestroy {
     this._isDragging.set(false);
     this._isPlaying.set(s.isPlaying);
     this._trackStatus.set(s.isPlaying ? 'Playing' : 'Paused');
+    this.updateMasterGain();
     this.syncWorklet();
     this.scheduleIdleSuspend();
   }

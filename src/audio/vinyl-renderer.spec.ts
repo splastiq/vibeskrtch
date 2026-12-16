@@ -87,6 +87,18 @@ describe('SoundTouch transport in 128-frame AudioWorklet quanta', () => {
     engine.update(command({ seek: 4, targetSpeed: 0.92 }));
     expect(frequency(render(engine))).toBeCloseTo(440, -1);
   });
+  it('silences stale scratch input after 100 ms without a UI update', () => {
+    const engine = new VinylRenderer(rate);
+    engine.load(source, source, rate);
+    engine.update(command({ playing: false, dragging: true, targetSpeed: 2 }));
+    expect(render(engine, 20).some(x => Math.abs(x) > 0.1)).toBe(true);
+    const scratch = render(engine, 40);
+    expect(scratch.slice(-128).every(x => x === 0)).toBe(true);
+    engine.update(command({ revision: 2, playing: false, dragging: true, targetSpeed: 2 }));
+    expect(render(engine, 20).some(x => Math.abs(x) > 0.1)).toBe(true);
+    engine.update(command({ revision: 3, playing: false, targetSpeed: 0, seek: undefined }));
+    expect(render(engine, 7).slice(-128).every(x => x === 0)).toBe(true);
+  });
   it('completes a one-second motor stop without leaving the engine running', () => {
     const engine = new VinylRenderer(rate);
     engine.load(source, source, rate);

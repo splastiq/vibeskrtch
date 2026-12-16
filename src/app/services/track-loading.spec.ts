@@ -54,7 +54,7 @@ describe('track preparation readiness', () => {
     await audio.loadTrack(file('loop.mp3'));
     audio.finishWaveformPreparation(audio.buffer()!);
     vi.spyOn(audio, 'unlockAudioSync').mockImplementation(() => {});
-    vi.spyOn(performance, 'now').mockReturnValue(100);
+    const now = vi.spyOn(performance, 'now').mockReturnValue(100);
     const postMessage = vi.fn();
     Object.assign(audio, {
       worklet: { port: { postMessage, close: vi.fn() }, disconnect: vi.fn() },
@@ -74,11 +74,62 @@ describe('track preparation readiness', () => {
     audio.updateDrag(1, 0.1, 100);
     const first = latest();
     expect(first.seek).toBeGreaterThan(2);
-    audio.updateDrag(1, 0.2, 100);
+    for (let i = 1; i <= 30; i++) {
+      now.mockReturnValue(100 + i * 16);
+      audio.updateDrag(1, 0.1 + i * 0.01, 100);
+    }
     expect(latest()).toBe(first);
     audio.endDrag(1);
     expect(latest().dragging).toBe(false);
     expect(latest().seek).toBeGreaterThan(first.seek);
+  });
+
+  it('sends the newest scratch position after worklet acknowledgement', async () => {
+    await audio.loadTrack(file('loop.mp3'));
+    audio.finishWaveformPreparation(audio.buffer()!);
+    const postMessage = vi.fn();
+    Object.assign(audio, {
+      worklet: { port: { postMessage, close: vi.fn() }, disconnect: vi.fn() },
+      workletBuffer: audio.buffer(),
+    });
+    const transport = audio as unknown as {
+      acknowledgeScratch(revision: number): void;
+      frameLoop(time: number): void;
+    };
+    audio.seekTo(2);
+    audio.beginDrag(1, 0, 100);
+    audio.updateDrag(1, 0.1, 100);
+    const first = postMessage.mock.calls.at(-1)![0].control;
+    audio.updateDrag(1, 0.2, 100);
+    audio.updateDrag(1, 0.3, 100);
+    transport.acknowledgeScratch(first.revision - 1);
+    transport.frameLoop(16);
+    expect(postMessage.mock.calls.at(-1)![0].control).toBe(first);
+    transport.acknowledgeScratch(first.revision);
+    transport.frameLoop(32);
+    expect(postMessage.mock.calls.at(-1)![0].control.seek).toBeCloseTo(2 + (first.seek - 2) * 3);
+  });
+
+  it('cuts output on pause and scratch release without waiting for the renderer', async () => {
+    await audio.loadTrack(file('loop.mp3'));
+    audio.finishWaveformPreparation(audio.buffer()!);
+    vi.spyOn(audio, 'unlockAudioSync').mockImplementation(() => {});
+    const gain = { cancelScheduledValues: vi.fn(), setTargetAtTime: vi.fn() };
+    const state = (audio as unknown as { _s: object })._s;
+    Object.assign(state, {
+      audioContext: { currentTime: 2, sampleRate: 44100, close: vi.fn().mockResolvedValue(undefined) },
+      masterGain: { gain },
+    });
+    audio.togglePlayback();
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 2, 0.003);
+    audio.togglePlayback();
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 2, 0.003);
+    audio.beginDrag(1, 0, 100);
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 2, 0.003);
+    audio.endDrag(1);
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 2, 0.003);
+    audio.setMuted(false);
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 2, 0.003);
   });
 
   it('does not enable playback until decoding, metadata and waveform are ready', async () => {
