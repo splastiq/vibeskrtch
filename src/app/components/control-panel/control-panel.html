@@ -32,22 +32,23 @@
   <div class="grid shrink-0 grid-cols-4 gap-2">
     @for (index of cues.indices(); track index) {
       @let cueTime = cues.times()[index];
+      @let loop = cues.loopAt(index);
       <button
-        class="flex flex-col items-center justify-center gap-0.5 min-h-[3.2rem] px-1 py-2 rounded-2xl border text-[0.72rem] font-bold tracking-wide transition-[transform,background,border-color,opacity] duration-[140ms] disabled:opacity-[0.42] disabled:cursor-not-allowed enabled:hover:-translate-y-px touch-manipulation select-none"
+        class="flex flex-col items-center justify-center gap-0.5 min-h-[3.2rem] px-1 py-2 rounded-2xl border bg-[var(--cue-background)] text-[0.72rem] font-bold tracking-wide transition-colors duration-[140ms] disabled:opacity-[0.42] disabled:cursor-not-allowed enabled:hover:bg-[color-mix(in_srgb,var(--cue-background),var(--app-foreground)_5%)] touch-manipulation select-none"
         [style.border-color]="cues.colors[index]"
         [style.color]="cues.colors[index]"
-        [style.background-color]="cues.colors[index] + (cueTime == null ? '18' : '38')"
+        [style.--cue-background]="cues.colors[index] + (cueTime == null ? '18' : '38')"
         type="button"
         [disabled]="!audio.trackReady()"
         [attr.title]="
           cueTime == null
             ? 'Set CUE ' + (index + 1)
-            : 'Jump to CUE ' + (index + 1) + '. Hold to delete'
+            : (loop ? 'Recall LOOP ' : 'Jump to CUE ') + (index + 1) + '. Hold to delete'
         "
         [attr.aria-label]="
           cueTime == null
             ? 'CUE ' + (index + 1) + ', not set'
-            : 'CUE ' + (index + 1) + ', ' + formatTime(cueTime)
+            : loop ? 'LOOP ' + (index + 1) + ', ' + formatLoopTime(loop.start) + ' to ' + formatLoopTime(loop.end) : 'CUE ' + (index + 1) + ', ' + formatTime(cueTime)
         "
         (pointerdown)="cues.onPointerDown(index)"
         (pointerup)="cues.onPointerUp()"
@@ -58,10 +59,14 @@
         [activateOnRelease]="true"
         (activated)="activateCue(index)"
       >
-        <span>CUE {{ index + 1 }}</span>
+        <span>{{ loop ? 'LOOP' : 'CUE' }} {{ index + 1 }}</span>
+        @if (loop) {
+          <span class="text-[0.68rem] font-medium tracking-normal opacity-70 tabular-nums">{{ loopSizeLabel(loop.beats) }} beats</span>
+        } @else {
         <span class="text-[0.68rem] font-medium opacity-70 [font-variant-numeric:tabular-nums]">
           {{ cueTime == null ? '—' : formatTime(cueTime) }}
         </span>
+        }
       </button>
     }
   </div>
@@ -69,7 +74,7 @@
 
   <div data-transport-controls class="grid shrink-0 gap-2 [&>button]:rounded-2xl" [style.grid-template-columns]="'repeat(' + transportColumns() + ', minmax(0,1fr))'">
     <button
-      class="min-h-[3.2rem] px-2 py-[0.8rem] rounded-2xl border-0 bg-accent text-[#1c0d06] transition-opacity duration-[140ms] disabled:opacity-[0.42] disabled:cursor-not-allowed enabled:hover:opacity-90"
+      class="min-h-[3.2rem] px-2 py-[0.8rem] rounded-2xl border-0 bg-accent text-[#1c0d06] transition-colors duration-[140ms] disabled:opacity-[0.42] disabled:cursor-not-allowed enabled:hover:bg-[color-mix(in_srgb,var(--accent),var(--app-foreground)_6%)]"
       type="button"
       [attr.aria-label]="audio.isPlaying() ? 'Pause' : 'Play'"
       [disabled]="!audio.trackReady()"
@@ -79,7 +84,7 @@
       <i [class]="audio.isPlaying() ? 'bi bi-pause-fill' : 'bi bi-play-fill'"></i>
     </button>
     <button
-      class="min-h-[3.2rem] px-2 py-[0.8rem] rounded-full border border-black/10 dark:border-white/[0.12] bg-black/5 dark:bg-white/[0.04] text-slate-900 dark:text-[#f4efe5] transition-[transform,background,border-color,opacity] duration-[140ms] disabled:opacity-[0.42] disabled:cursor-not-allowed enabled:hover:-translate-y-px"
+      class="min-h-[3.2rem] px-2 py-[0.8rem] rounded-2xl border border-black/10 dark:border-white/[0.12] bg-black/5 dark:bg-white/[0.04] text-slate-900 dark:text-[#f4efe5] transition-colors duration-[140ms] disabled:opacity-[0.42] disabled:cursor-not-allowed enabled:hover:bg-black/10 dark:enabled:hover:bg-white/10"
       type="button"
       title="Back to start"
       aria-label="Back to start"
@@ -91,7 +96,7 @@
     </button>
     @if (preferences.showMute()) {
     <button
-      class="min-h-[3.2rem] rounded-full border border-black/10 bg-black/5 px-2 py-2 text-slate-900 transition-colors disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-[#f4efe5] aria-pressed:border-accent-500 aria-pressed:bg-accent-500/20 aria-pressed:text-accent-600 dark:aria-pressed:border-accent-400 dark:aria-pressed:bg-accent-400/20 dark:aria-pressed:text-accent-300"
+      class="min-h-[3.2rem] rounded-2xl border border-black/10 bg-black/5 px-2 py-2 text-slate-900 transition-colors disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-[#f4efe5] enabled:hover:bg-black/10 dark:enabled:hover:bg-white/10 aria-pressed:border-accent-500 aria-pressed:bg-accent-500/20 aria-pressed:text-accent-600 dark:aria-pressed:border-accent-400 dark:aria-pressed:bg-accent-400/20 dark:aria-pressed:text-accent-300"
       type="button"
       title="Hold to mute"
       aria-label="Mute while held"
@@ -113,7 +118,7 @@
     }
     @if (preferences.showReverse()) {
     <button
-      class="min-h-[3.2rem] rounded-full border border-black/10 bg-black/5 px-2 py-2 text-slate-900 transition-colors disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-[#f4efe5] aria-pressed:border-accent-500 aria-pressed:bg-accent-500/20 aria-pressed:text-accent-600 dark:aria-pressed:border-accent-400 dark:aria-pressed:bg-accent-400/20 dark:aria-pressed:text-accent-300"
+      class="min-h-[3.2rem] rounded-2xl border border-black/10 bg-black/5 px-2 py-2 text-slate-900 transition-colors disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-[#f4efe5] enabled:hover:bg-black/10 dark:enabled:hover:bg-white/10 aria-pressed:border-accent-500 aria-pressed:bg-accent-500/20 aria-pressed:text-accent-600 dark:aria-pressed:border-accent-400 dark:aria-pressed:bg-accent-400/20 dark:aria-pressed:text-accent-300"
       type="button"
       title="Reverse playback"
       aria-label="Reverse playback"
@@ -127,7 +132,7 @@
     </button>
     }
     @if (preferences.showLoop()) {
-      <div role="group" aria-label="Loop controls" class="grid min-h-[3.2rem] min-w-0 grid-cols-[1fr_1.6fr_1fr] overflow-hidden rounded-2xl border border-black/10 bg-black/5 text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-[#f4efe5]" [class.!border-accent-500]="!!audio.activeLoop()" [class.!bg-accent-500/20]="!!audio.activeLoop()" [class.!text-accent-600]="!!audio.activeLoop()" [class.dark:!text-accent-300]="!!audio.activeLoop()">
+      <div role="group" aria-label="Loop controls" class="grid min-h-[3.2rem] min-w-0 grid-cols-[1fr_1.6fr_1fr] overflow-hidden rounded-2xl border border-black/10 bg-black/5 text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-[#f4efe5] [&>button]:transition-colors [&>button]:duration-[140ms] [&>button:enabled:hover]:bg-black/5 dark:[&>button:enabled:hover]:bg-white/5" [class.!border-accent-500]="!!audio.activeLoop()" [class.!bg-accent-500/20]="!!audio.activeLoop()" [class.!text-accent-600]="!!audio.activeLoop()" [class.dark:!text-accent-300]="!!audio.activeLoop()">
         <button type="button" class="min-w-0 touch-none text-xs disabled:opacity-30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" aria-label="Shorten loop" [disabled]="loopIndex() === 0" appPointerAction (activated)="changeLoopSize(-1)"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
         <button type="button" class="flex min-w-0 flex-col items-center justify-center gap-0.5 border-x border-black/10 py-2 dark:border-white/10 disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" [disabled]="!audio.trackReady()" [attr.aria-pressed]="!!audio.activeLoop()" [attr.aria-label]="audio.activeLoop() ? 'Exit ' + loopLabel() + '-beat loop' : 'Set ' + loopLabel() + '-beat loop'" appPointerAction (activated)="audio.toggleRegionLoop(analysis.analysis()?.bpm, preferences.loopBeats())"><span class="text-xs font-bold tabular-nums">{{ loopLabel() }}</span><span class="text-[9px] font-bold">LOOP</span></button>
         <button type="button" class="min-w-0 touch-none text-xs disabled:opacity-30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" aria-label="Lengthen loop" [disabled]="loopIndex() === lastLoopIndex" appPointerAction (activated)="changeLoopSize(1)"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>

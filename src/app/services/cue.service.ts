@@ -1,25 +1,32 @@
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AudioService } from './audio.service';
 import { PreferencesService } from './preferences.service';
 
-export const CUE_COUNT = 8;
+import { CUE_COUNT, CueSlot, LoopCue, normalizeCueSlots } from './cue.helpers';
+export { CUE_COUNT } from './cue.helpers';
 export type CueTimes = (number | null)[];
 
-const EMPTY_CUES: CueTimes = Array(CUE_COUNT).fill(null);
+const EMPTY_CUES: CueSlot[] = Array(CUE_COUNT).fill(null);
 const DB_NAME = 'vinyl-player';
 const STORE_NAME = 'cues';
 const HOLD_MS = 550;
 
 @Injectable({ providedIn: 'root' })
-export class CueService {
+export class CueService implements OnDestroy {
   private readonly audio = inject(AudioService);
   private readonly preferences = inject(PreferencesService);
   private dbPromise: Promise<IDBDatabase> | null = null;
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
   private suppressClick = false;
+  private revision = 0;
+  private writes: Promise<void> = Promise.resolve();
 
-  private readonly _times = signal<CueTimes>(EMPTY_CUES);
-  readonly times = this._times.asReadonly();
+  private readonly _slots = signal<CueSlot[]>(EMPTY_CUES);
+  readonly times = computed<CueTimes>(() => this._slots().map(slot => typeof slot === 'number' ? slot : slot?.start ?? null));
+  loopAt(index: number): LoopCue | null {
+    const slot = this._slots()[index];
+    return slot && typeof slot === 'object' ? slot : null;
+  }
   readonly indices = computed(() =>
     Array.from({ length: this.preferences.cueCount() }, (_, i) => i),
   );
@@ -39,10 +46,11 @@ export class CueService {
       const trackId = this.audio.trackId();
       untracked(() => {
         this._resetHold();
-        this._times.set(EMPTY_CUES);
+        this._slots.set(EMPTY_CUES);
+        this.revision++;
       });
       if (!trackId) return;
-      void this._load(trackId);
+      void this._load(trackId, this.revision);
     });
   }
 
@@ -51,21 +59,28 @@ export class CueService {
       this.suppressClick = false;
       return;
     }
-    if (!this.audio.buffer()) return;
+    if (!this.audio.buffer() || index < 0 || index >= CUE_COUNT) return;
 
-    const existing = this._times()[index];
+    const existing = this._slots()[index];
     if (existing == null) {
+      const region = this.audio.activeLoop();
+      const beats = this.audio.activeLoopBeats();
+      if (region && beats !== null) {
+        this._writeSlot(index, { type: 'loop', ...region, beats });
+        return;
+      }
       // The playhead signal is throttled; CUEs need the exact position.
       this._writeSlot(index, this.audio.currentPlayhead());
       return;
     }
-    this.audio.seekTo(existing);
+    if (typeof existing === 'number') this.audio.seekTo(existing);
+    else if (this.audio.recallRegionLoop(existing, existing.beats)) this.preferences.setLoopBeats(existing.beats);
   }
 
   onPointerDown(index: number): void {
     this._resetHold();
     this.suppressClick = false;
-    if (this._times()[index] == null) return;
+    if (this._slots()[index] == null) return;
     this.holdTimer = setTimeout(() => {
       this.holdTimer = null;
       this._writeSlot(index, null);
@@ -79,45 +94,46 @@ export class CueService {
 
   onContextMenu(event: Event, index: number): void {
     event.preventDefault();
-    if (this._times()[index] == null) return;
+    if (this._slots()[index] == null) return;
     this._resetHold();
     this.suppressClick = true;
     this._writeSlot(index, null);
   }
 
-  private _writeSlot(index: number, time: number | null): void {
-    const next = [...this._times()] as CueTimes;
-    next[index] = time;
-    this._times.set(next);
-    void this._save(this.audio.trackId(), next);
+  private _writeSlot(index: number, slot: CueSlot): void {
+    const next = [...this._slots()];
+    next[index] = slot;
+    this.revision++;
+    this._slots.set(next);
+    const trackId = this.audio.trackId();
+    this.writes = this.writes.then(() => this._save(trackId, next));
   }
 
-  private async _load(trackId: string): Promise<void> {
+  private async _load(trackId: string, revision: number): Promise<void> {
     try {
       const db = await this._openDb();
-      const stored = await new Promise<CueTimes | undefined>((resolve, reject) => {
+      const stored = await new Promise<unknown>((resolve, reject) => {
         const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(trackId);
-        req.onsuccess = () => resolve((req.result as { times?: CueTimes } | undefined)?.times);
+        req.onsuccess = () => resolve((req.result as { times?: unknown } | undefined)?.times);
         req.onerror = () => reject(req.error);
       });
-      if (this.audio.trackId() !== trackId) return;
-      this._times.set(this._normalize(stored));
+      if (this.audio.trackId() !== trackId || revision !== this.revision) return;
+      this._slots.set(normalizeCueSlots(stored));
     } catch {
-      if (this.audio.trackId() === trackId) this._times.set(EMPTY_CUES);
+      // Keep any slots set while the database was opening.
     }
   }
 
-  private async _save(trackId: string | null, times: CueTimes): Promise<void> {
+  private async _save(trackId: string | null, times: CueSlot[]): Promise<void> {
     if (!trackId) return;
     try {
       const db = await this._openDb();
       await new Promise<void>((resolve, reject) => {
-        const req = db
-          .transaction(STORE_NAME, 'readwrite')
-          .objectStore(STORE_NAME)
-          .put({ trackId, times });
-        req.onsuccess = () => resolve();
-        req.onerror = () => reject(req.error);
+        const transaction = db.transaction(STORE_NAME, 'readwrite');
+        transaction.objectStore(STORE_NAME).put({ trackId, times });
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
       });
     } catch {
       // In-memory cues still work if IndexedDB is unavailable.
@@ -142,15 +158,7 @@ export class CueService {
     return this.dbPromise;
   }
 
-  private _normalize(times: CueTimes | undefined): CueTimes {
-    const next = [...EMPTY_CUES] as CueTimes;
-    if (!times) return next;
-    for (let i = 0; i < CUE_COUNT; i++) {
-      const value = times[i];
-      next[i] = typeof value === 'number' && Number.isFinite(value) ? value : null;
-    }
-    return next;
-  }
+  ngOnDestroy(): void { this._resetHold(); }
 
   private _resetHold(): void {
     this._clearHoldTimer();

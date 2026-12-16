@@ -1,6 +1,6 @@
 import { Injectable, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { PreferencesService } from './preferences.service';
-import { createLoopRegion, wrapLoopPosition, LoopRegion } from './loop.helpers';
+import { createLoopRegion, wrapLoopPosition, LoopRegion, LOOP_BEAT_SIZES } from './loop.helpers';
 import { TrackStorageService } from './track-storage.service';
 import { clamp, normalizeAngleDelta } from '../utils/math.utils';
 import { formatTime } from '../utils/format.utils';
@@ -235,6 +235,19 @@ export class AudioService implements OnDestroy {
     this.activeLoopBeats.set(beats);
     this.loopMessage.set('');
     this._scheduleSmoothing();
+  }
+
+  recallRegionLoop(region: LoopRegion, beats: number): boolean {
+    const duration = this._s.buffer?.duration ?? 0;
+    if (!Number.isFinite(region.start) || !Number.isFinite(region.end) || region.start < 0 ||
+        region.end <= region.start || region.end > duration || !LOOP_BEAT_SIZES.some(size => size === beats)) return false;
+    this.seekTo(region.start);
+    this.activeLoop.set({ start: region.start, end: region.end });
+    this.activeLoopBeats.set(beats);
+    this.loopMessage.set('');
+    this._scheduleSmoothing();
+    this.requestFrame();
+    return true;
   }
 
   resizeRegionLoop(bpm: number | null | undefined, beats: number): boolean {

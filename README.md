@@ -63,6 +63,11 @@ npm run test:audio
   both the loop and the selected length unchanged.
 - The default transport shows Play, Back, Reverse and Loop. CUE and Mute buttons
   are hidden by default and can be enabled in settings; hiding CUEs preserves them.
+- Tapping an empty CUE while a loop is active stores its exact start, end and
+  beat length. The slot becomes LOOP with the same slot number and shows its
+  length in beats. Tap it to recall the loop, or hold to clear it back to an empty
+  CUE. Saved loops and ordinary CUEs are remembered per track; older CUE records
+  remain compatible.
 - The pitch panel's minus/plus buttons adjust pitch by 0.1 percentage points;
   temporary pitch bend uses either the record label (default) or separate +/-
   buttons, selected in settings. The two methods are mutually exclusive.

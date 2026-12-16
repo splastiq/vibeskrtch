@@ -3,7 +3,7 @@ import { AudioService } from '../../services/audio.service';
 import { CueService } from '../../services/cue.service';
 import { PreferencesService } from '../../services/preferences.service';
 import { TrackAnalysisService } from '../../services/track-analysis.service';
-import { formatTime, formatRemainingTime, formatBitrate } from '../../utils/format.utils';
+import { formatTime, formatRemainingTime, formatBitrate, formatLoopTime } from '../../utils/format.utils';
 import { WaveformComponent } from '../waveform/waveform';
 import { PointerActionDirective } from '../../directives/pointer-action.directive';
 import { LOOP_BEAT_SIZES, loopSizeLabel } from '../../services/loop.helpers';
@@ -58,6 +58,8 @@ export class ControlPanelComponent implements OnDestroy {
   protected readonly preferences = inject(PreferencesService);
   protected readonly analysis = inject(TrackAnalysisService);
   protected readonly formatTime = formatTime;
+  protected readonly formatLoopTime = formatLoopTime;
+  protected readonly loopSizeLabel = loopSizeLabel;
   protected readonly showRemaining = signal(false);
   protected readonly endTimeText = computed(() => this.showRemaining()
     ? formatRemainingTime(this.audio.duration(), this.audio.playhead()) : this.audio.durationText());

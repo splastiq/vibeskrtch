@@ -137,4 +137,16 @@ describe('track preparation readiness', () => {
     expect(audio.activeLoop()).toEqual({ start: 8, end: 8.0625 });
     expect(audio.activeLoopBeats()).toBe(1 / 8);
   });
+
+  it('recalls exact saved loop boundaries without requiring BPM and rejects invalid regions', async () => {
+    await audio.loadTrack(file('loop.mp3'));
+    expect(audio.recallRegionLoop({ start: 2.25, end: 4.25 }, 4)).toBe(true);
+    expect(audio.currentPlayhead()).toBe(2.25);
+    expect(audio.activeLoop()).toEqual({ start: 2.25, end: 4.25 });
+    expect(audio.activeLoopBeats()).toBe(4);
+    expect(audio.recallRegionLoop({ start: 9, end: 11 }, 4)).toBe(false);
+    expect(audio.recallRegionLoop({ start: 4, end: 2 }, 4)).toBe(false);
+    expect(audio.activeLoop()).toEqual({ start: 2.25, end: 4.25 });
+    expect(audio.currentPlayhead()).toBe(2.25);
+  });
 });
