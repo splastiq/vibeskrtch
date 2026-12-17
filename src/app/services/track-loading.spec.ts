@@ -132,9 +132,10 @@ describe('track preparation readiness', () => {
     expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 2, 0.003);
   });
 
-  it('keeps the audio context running across short pauses between scratch gestures', async () => {
+  it('keeps the audio context running after scratch release while the player is visible', async () => {
     vi.useFakeTimers();
     try {
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
       await audio.loadTrack(file('loop.mp3'));
       audio.finishWaveformPreparation(audio.buffer()!);
       const suspend = vi.fn().mockResolvedValue(undefined);
@@ -142,14 +143,23 @@ describe('track preparation readiness', () => {
         audioContext: { state: 'running', suspend, close: vi.fn().mockResolvedValue(undefined) },
       });
 
-      for (let id = 1; id <= 12; id++) {
-        expect(audio.beginDrag(id, 0, 100)).toBe(true);
-        audio.updateDrag(id, 0.25, 100);
-        audio.endDrag(id);
-        vi.advanceTimersByTime(600);
-      }
+      expect(audio.beginDrag(1, 0, 100)).toBe(true);
+      audio.updateDrag(1, 0.25, 100);
+      audio.endDrag(1);
+      vi.advanceTimersByTime(120_000);
       expect(suspend).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(4400);
+
+      hidden.mockReturnValue(true);
+      document.dispatchEvent(new Event('visibilitychange'));
+      vi.advanceTimersByTime(100);
+      hidden.mockReturnValue(false);
+      document.dispatchEvent(new Event('visibilitychange'));
+      vi.advanceTimersByTime(1000);
+      expect(suspend).not.toHaveBeenCalled();
+
+      hidden.mockReturnValue(true);
+      document.dispatchEvent(new Event('visibilitychange'));
+      vi.advanceTimersByTime(1000);
       expect(suspend).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();

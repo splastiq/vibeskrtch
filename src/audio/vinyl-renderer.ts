@@ -115,8 +115,6 @@ export class VinylRenderer {
       this.mode = mode;
       this.smoothRemaining = Math.round(this.outputRate * 0.005);
     }
-    if (!locked && !this.ramp && this.speed === 0 && this.targetSpeed === 0 &&
-        this.smoothSpeed === 0 && this.smoothRemaining === 0) return;
     if (locked) {
       // WSOLA pulls original-pitch PCM; tempo changes never resample the source pitch.
       this.speed = c.targetSpeed;
@@ -126,8 +124,6 @@ export class VinylRenderer {
       this.tempo.render(this.left, this.right, this.sourceRate, this.position, this.speed,
         region?.start ?? 0, region?.end ?? this.duration, !!region || c.repeat, outL, outR);
     }
-    let amp = 1;
-    let ampSpeed = NaN;
     for (let i = 0; i < outL.length; i++) {
       if (this.ended) { outL[i] = outR[i] = 0; continue; }
       if (!locked) {
@@ -142,12 +138,8 @@ export class VinylRenderer {
           else this.speed = this.targetSpeed;
         }
         this.normalize();
-        const magnitude = Math.abs(this.speed);
-        if (magnitude > 0.0001 && !this.ended) {
-          if (magnitude !== ampSpeed) {
-            ampSpeed = magnitude;
-            amp = magnitude >= 1 ? 1 : Math.pow(magnitude, 0.35);
-          }
+        if (Math.abs(this.speed) > 0.0001 && !this.ended) {
+          const amp = Math.min(1, Math.pow(Math.abs(this.speed), 0.35));
           outL[i] = cubicSample(this.left, this.position * this.sourceRate) * amp;
           outR[i] = cubicSample(this.right, this.position * this.sourceRate) * amp;
         }

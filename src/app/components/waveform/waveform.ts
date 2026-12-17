@@ -64,7 +64,7 @@ function paletteIndex(low: number, mid: number, high: number): number {
  *   transforms on composited layers, and the cursor and CUE markers move by
  *   `translateX` too. Playback costs only compositing, with no paint or layout.
  * - Scratch mode: a third canvas redraws only the visible 5 s window from the
- *   peaks (one column per CSS pixel, without stretching a
+ *   peaks (≈1 bin per device pixel, so it stays sharp instead of stretching a
  *   bitmap ×60). This happens only while the record is held.
  * - All per-frame work runs from the audio frame loop, outside change detection.
  */
@@ -98,7 +98,6 @@ export class WaveformComponent {
   private readonly paths: (Path2D | null)[] = new Array(LEVELS ** 3).fill(null);
   private width = 0;
   private overviewDirty = true;
-  private lastZoomDraw: { start: number; span: number; playhead: number } | null = null;
 
   private zoomMode: boolean | null = null;
   private zoomAmount = 0;
@@ -214,13 +213,9 @@ export class WaveformComponent {
     const w = Math.max(1, Math.round(width * dpr));
     const h = Math.max(1, Math.round(height * dpr));
     this.width = width;
-    const zoom = this.zoomRef().nativeElement;
     for (const canvas of this.canvases()) {
-      // Unlike the overview, zoom is repainted during the gesture.
-      const renderWidth = canvas === zoom ? Math.max(1, Math.round(width)) : w;
-      const renderHeight = canvas === zoom ? Math.max(1, Math.round(height)) : h;
-      if (canvas.width !== renderWidth) canvas.width = renderWidth;
-      if (canvas.height !== renderHeight) canvas.height = renderHeight;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
     }
     this.overviewDirty = true;
     this.placed = new WeakMap();
@@ -281,10 +276,7 @@ export class WaveformComponent {
         progress >= 1 ? this.zoomTo : this.zoomFrom + (this.zoomTo - this.zoomFrom) * eased;
     }
 
-    if (this.overviewDirty) {
-      this.lastZoomDraw = null;
-      if (peaks) this.drawOverview(peaks, duration);
-    }
+    if (peaks && this.overviewDirty) this.drawOverview(peaks, duration);
 
     if (this.zoomAmount > 0) {
       // Same geometry as the former `translateX(-offset) scaleX(scale)` zoom.
@@ -295,17 +287,12 @@ export class WaveformComponent {
       this.viewSpan = duration / scale;
       this.viewStart = (offset / scale) * duration;
       this.setZoomMode(true);
-      const last = this.lastZoomDraw;
-      if (peaks && (!last || last.start !== this.viewStart || last.span !== this.viewSpan || last.playhead !== playhead)) {
+      if (peaks) {
         this.drawColumns(
           this.zoomRef().nativeElement, peaks, this.viewStart, this.viewSpan, playhead,
           this.colored ? SPECTRAL_PLAYED : this.progressColor,
           this.colored ? SPECTRAL_UNPLAYED : this.waveColor,
         );
-        this.lastZoomDraw ??= { start: 0, span: 0, playhead: 0 };
-        this.lastZoomDraw.start = this.viewStart;
-        this.lastZoomDraw.span = this.viewSpan;
-        this.lastZoomDraw.playhead = playhead;
       }
     } else {
       this.viewStart = 0;
@@ -330,7 +317,7 @@ export class WaveformComponent {
   }
 
   /**
-   * One column per canvas pixel: max peak of the covered bins, left
+   * One 1-device-pixel column per x: max peak of the covered bins, left
    * channel above the centre line and right below (as wavesurfer draws).
    * Columns before `splitTime` use `before`, the rest use `after`.
    * Spectral columns are batched per palette colour into Path2D objects, so a

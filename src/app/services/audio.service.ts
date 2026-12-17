@@ -33,7 +33,6 @@ export type AudioFrameSink = (frame: AudioFrame) => void;
 
 /** The `playhead` signal only feeds text and CUE UI, so 8 Hz is plenty. */
 const PLAYHEAD_SIGNAL_INTERVAL_MS = 125;
-const AUDIO_IDLE_SUSPEND_MS = 5000;
 
 @Injectable({ providedIn: 'root' })
 export class AudioService implements OnDestroy {
@@ -144,6 +143,7 @@ export class AudioService implements OnDestroy {
     if (this.artworkUrl() === url) this.setArtwork(null);
   }
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly onVisibilityChange = () => this.scheduleIdleSuspend();
   private readonly firstTouch = () => this.unlockAudioSync();
   private readonly finishAudioGesture = () => {
     const context = this._s.audioContext;
@@ -347,6 +347,7 @@ export class AudioService implements OnDestroy {
     // Touch user activation is granted on release, unlike mouse pointerdown.
     document.addEventListener('pointerup', this.finishAudioGesture, true);
     document.addEventListener('touchend', this.finishAudioGesture, true);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
     void this.restoreTrack();
   }
 
@@ -440,14 +441,13 @@ export class AudioService implements OnDestroy {
   private scheduleIdleSuspend(): void {
     if (this.idleTimer !== null) clearTimeout(this.idleTimer);
     this.idleTimer = null;
-    if (this._s.isPlaying || this._s.isDragging) return;
+    if (!document.hidden || this._s.isPlaying || this._s.isDragging) return;
 
-    // Keep the output warm between scratch gestures instead of cycling the
-    // platform audio session during short pauses.
+    // Keep foreground scratching ready; suspend only idle audio in the background.
     this.idleTimer = setTimeout(() => {
       this.idleTimer = null;
       const s = this._s;
-      if (s.isPlaying || s.isDragging) return;
+      if (!document.hidden || s.isPlaying || s.isDragging) return;
       if (this.motorRamp) {
         this.scheduleIdleSuspend();
         return;
@@ -456,7 +456,7 @@ export class AudioService implements OnDestroy {
       if (s.audioContext?.state === 'running') {
         void s.audioContext.suspend().catch(() => {});
       }
-    }, AUDIO_IDLE_SUSPEND_MS);
+    }, this.motorRamp ? 1300 : 300);
   }
 
   ngOnDestroy(): void {
@@ -470,6 +470,7 @@ export class AudioService implements OnDestroy {
     document.removeEventListener('touchstart', this.firstTouch);
     document.removeEventListener('pointerup', this.finishAudioGesture, true);
     document.removeEventListener('touchend', this.finishAudioGesture, true);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     if (this._s.audioContext) {
       this._s.audioContext.onstatechange = null;
       void this._s.audioContext.close().catch(() => {});
