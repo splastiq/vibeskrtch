@@ -33,6 +33,7 @@ export type AudioFrameSink = (frame: AudioFrame) => void;
 
 /** The `playhead` signal only feeds text and CUE UI, so 8 Hz is plenty. */
 const PLAYHEAD_SIGNAL_INTERVAL_MS = 125;
+const AUDIO_IDLE_SUSPEND_MS = 5000;
 
 @Injectable({ providedIn: 'root' })
 export class AudioService implements OnDestroy {
@@ -441,7 +442,8 @@ export class AudioService implements OnDestroy {
     this.idleTimer = null;
     if (this._s.isPlaying || this._s.isDragging) return;
 
-    // Allow the speed ramp and the initial iOS unlock to finish before sleeping.
+    // Keep the output warm between scratch gestures instead of cycling the
+    // platform audio session during short pauses.
     this.idleTimer = setTimeout(() => {
       this.idleTimer = null;
       const s = this._s;
@@ -454,7 +456,7 @@ export class AudioService implements OnDestroy {
       if (s.audioContext?.state === 'running') {
         void s.audioContext.suspend().catch(() => {});
       }
-    }, this.motorRamp ? 1300 : 300);
+    }, AUDIO_IDLE_SUSPEND_MS);
   }
 
   ngOnDestroy(): void {

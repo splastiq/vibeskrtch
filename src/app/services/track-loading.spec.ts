@@ -132,6 +132,30 @@ describe('track preparation readiness', () => {
     expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 2, 0.003);
   });
 
+  it('keeps the audio context running across short pauses between scratch gestures', async () => {
+    vi.useFakeTimers();
+    try {
+      await audio.loadTrack(file('loop.mp3'));
+      audio.finishWaveformPreparation(audio.buffer()!);
+      const suspend = vi.fn().mockResolvedValue(undefined);
+      Object.assign((audio as unknown as { _s: object })._s, {
+        audioContext: { state: 'running', suspend, close: vi.fn().mockResolvedValue(undefined) },
+      });
+
+      for (let id = 1; id <= 12; id++) {
+        expect(audio.beginDrag(id, 0, 100)).toBe(true);
+        audio.updateDrag(id, 0.25, 100);
+        audio.endDrag(id);
+        vi.advanceTimersByTime(600);
+      }
+      expect(suspend).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(4400);
+      expect(suspend).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not enable playback until decoding, metadata and waveform are ready', async () => {
     const metadata = deferred<TrackMetadata>();
     vi.mocked(extractTrackMetadata).mockReturnValueOnce(metadata.promise);
