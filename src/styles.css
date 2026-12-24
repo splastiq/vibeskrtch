@@ -3,6 +3,25 @@
 @tailwind utilities;
 
 @layer components {
+  .deck-page {
+    @apply min-h-[100svh] overflow-x-hidden overscroll-none bg-[var(--app-background)] px-4 pb-[calc(env(safe-area-inset-bottom,0px)_+_2rem)] pt-[calc(env(safe-area-inset-top,0px)_+_1rem)] text-[color:var(--app-foreground)];
+    @apply pwa:fixed pwa:inset-0 pwa:min-h-0 pwa:overflow-y-auto pwa:pt-[calc(env(safe-area-inset-top,0px)_+_2rem)];
+  }
+
+  .deck-page-panel {
+    @apply mx-auto;
+  }
+
+  @screen deck {
+    .deck-page {
+      @apply h-[100dvh] overflow-hidden px-5 py-4;
+    }
+
+    .deck-page-panel {
+      @apply h-full w-full max-w-[min(56rem,80dvh)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-3xl border border-black/10 p-6 shadow-xl dark:border-white/10;
+    }
+  }
+
   .skeleton-shimmer {
     @apply relative overflow-hidden before:pointer-events-none before:absolute before:inset-0 before:-translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/75 before:to-transparent dark:before:via-white/25;
   }

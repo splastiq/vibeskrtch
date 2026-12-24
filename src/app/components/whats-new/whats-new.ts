@@ -16,6 +16,14 @@ export class WhatsNewComponent {
   protected readonly version = APP_VERSION;
   protected readonly sourceUrl = 'https://github.com/splastiq/vibeskrtch';
   protected readonly releases = [
+    { version: '1.15.0', title: 'A first look at playlists.', changes: [
+      'Open Playlists from the track menu. The DEMO badge marks a preview with sample data: create, rename, duplicate and delete playlists, or add multiple tracks from the demo library. Changes reset when you leave the page; no music library is connected yet.',
+      'Settings, Playlists and What\'s New share a logo that follows your accent color, with a close button on the right.',
+      'Playlists and What\'s New now match the player\'s rounded desktop frame and still fill the screen on mobile.',
+      'A wider pitch track on narrow screens. Hold the track to move the fader gradually, release to stop it, or double-tap the handle to reset it to zero.',
+      'A flatter deck with subtle CUE borders, a transparent pitch panel and matching backgrounds for the waveform and track badges. Loading placeholders now use a moving highlight.',
+      'Improved scratch response after idle on iPad: audio stays ready while the player is visible, and stops promptly on release when the deck is paused.',
+    ] },
     { version: '1.14.0', title: 'A cleaner deck. Finer loops.', changes: [
       'Separate rounded badges for BPM, key, file format and bitrate. Swipe the badges when space is tight; both time displays stay visible. BPM has a fixed-width number field to prevent layout shifts.',
       'Tap the total duration to switch to remaining track time with a minus sign, and tap again to switch back.',

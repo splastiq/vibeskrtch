@@ -1,10 +1,12 @@
-<main class="min-h-[100svh] overscroll-none bg-[var(--app-background)] px-4 pb-[calc(env(safe-area-inset-bottom,0px)_+_2rem)] pt-[calc(env(safe-area-inset-top,0px)_+_1rem)] text-[color:var(--app-foreground)] sm:px-8 pwa:fixed pwa:inset-0 pwa:min-h-0 pwa:overflow-y-auto pwa:pt-[calc(env(safe-area-inset-top,0px)_+_2rem)]">
-  <div class="mx-auto max-w-5xl">
+<main class="deck-page sm:max-deck:px-8">
+  <div class="deck-page-panel [container-type:inline-size] max-deck:max-w-5xl">
     <header class="flex items-center justify-between gap-3 border-b border-black/10 pb-3 dark:border-white/10">
-      <a routerLink="/" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-black/5 px-3 text-sm dark:bg-white/5">
-        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to player
+      <svg viewBox="0 0 763 302" width="763" height="302" class="h-12 w-auto text-accent" role="img" aria-label="VIBESKRTCH">
+        <use href="icons/logo.svg#brand" />
+      </svg>
+      <a routerLink="/" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-lg text-neutral-500 hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent dark:text-neutral-400 dark:hover:bg-white/5" aria-label="Close playlists and return to player">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
       </a>
-      <span class="text-xs font-bold tracking-wider text-neutral-500 dark:text-neutral-400">VIBESKRTCH</span>
     </header>
 
     <div class="my-7 flex flex-wrap items-end justify-between gap-4 sm:my-10">
@@ -17,8 +19,8 @@
       </button>
     </div>
 
-    <div class="grid min-w-0 items-start gap-4 sm:grid-cols-[12.5rem_minmax(0,1fr)]">
-      <nav aria-label="Playlists" class="flex gap-2 overflow-x-auto pb-2 sm:grid sm:pb-0">
+    <div class="grid min-w-0 items-start gap-4 [@container(min-width:38rem)]:grid-cols-[12.5rem_minmax(0,1fr)]">
+      <nav aria-label="Playlists" class="flex gap-2 overflow-x-auto pb-2 [@container(min-width:38rem)]:grid [@container(min-width:38rem)]:pb-0">
         @for (playlist of playlists(); track playlist.id) {
           <button type="button" class="flex min-h-11 min-w-0 shrink-0 items-center gap-2 rounded-xl bg-black/5 px-3 text-left text-sm dark:bg-white/5 aria-pressed:bg-accent/20 dark:aria-pressed:bg-accent/20" [attr.aria-pressed]="playlist.id === activeId()" (click)="activeId.set(playlist.id)">
             <i class="bi bi-music-note-list shrink-0" aria-hidden="true"></i>
@@ -44,7 +46,7 @@
               <thead class="border-y border-black/10 text-xs text-neutral-600 dark:border-white/10 dark:text-neutral-400">
                 <tr>
                   <th scope="col" class="px-4 py-2 font-semibold">Track</th>
-                  <th scope="col" class="hidden w-[28%] px-2 py-2 font-semibold md:table-cell">Album</th>
+                  <th scope="col" class="hidden w-[28%] px-2 py-2 font-semibold [@container(min-width:44rem)]:table-cell">Album</th>
                   <th scope="col" class="w-12 py-2 text-right font-semibold tabular-nums md:w-14">
                     <i class="bi bi-clock" aria-hidden="true"></i><span class="sr-only">Duration</span>
                   </th>
@@ -59,11 +61,11 @@
                         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[radial-gradient(circle,#fff6_0_10%,transparent_11%_24%,#0004_25%_30%,transparent_31%_40%,#0004_41%_46%,transparent_47%)]" [style.background-color]="track.cover" aria-hidden="true"></span>
                         <div class="min-w-0">
                           <p class="truncate font-semibold">{{ track.title }}</p>
-                          <p class="truncate text-xs text-neutral-600 dark:text-neutral-400">{{ track.artist }}<span class="md:hidden"> / {{ track.album }}</span></p>
+                          <p class="truncate text-xs text-neutral-600 dark:text-neutral-400">{{ track.artist }}<span class="[@container(min-width:44rem)]:hidden"> / {{ track.album }}</span></p>
                         </div>
                       </div>
                     </td>
-                    <td class="hidden truncate px-2 text-neutral-600 dark:text-neutral-400 md:table-cell">{{ track.album }}</td>
+                    <td class="hidden truncate px-2 text-neutral-600 dark:text-neutral-400 [@container(min-width:44rem)]:table-cell">{{ track.album }}</td>
                     <td class="text-right tabular-nums text-neutral-600 dark:text-neutral-400">{{ track.duration }}</td>
                     <td class="text-center">
                       <button type="button" class="h-11 w-11 rounded-lg text-neutral-600 hover:bg-black/5 dark:text-neutral-400 dark:hover:bg-white/5" [attr.aria-label]="'Remove ' + track.title" (click)="removeTrack(track.id)">

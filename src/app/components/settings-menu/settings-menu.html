@@ -11,7 +11,14 @@
   class="absolute right-0 top-full z-30 mt-2 w-[min(280px,calc(100vw-4rem))] max-h-[calc(100dvh_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom)_-_6rem)] overflow-y-auto overscroll-contain rounded-2xl border border-black/10 bg-white/80 p-4 shadow-xl backdrop-blur-xl dark:border-white/10 dark:bg-neutral-900/80"
 >
 
-  <h1 class="mb-4 text-base font-bold tracking-[0.08em]">VIBESKRTCH</h1>
+  <header class="mb-4 flex items-center justify-between gap-3">
+    <svg viewBox="0 0 763 302" width="763" height="302" class="h-12 w-auto text-accent" role="img" aria-label="VIBESKRTCH">
+      <use href="icons/logo.svg#brand" />
+    </svg>
+    <button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-lg text-neutral-500 hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent dark:text-neutral-400 dark:hover:bg-white/5" aria-label="Close settings" appPointerAction (activated)="closed.emit()">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </header>
   <div class="mb-4 border-b border-black/10 pb-4 dark:border-white/10">
     <label for="app-volume" class="mb-3 flex items-center justify-between text-sm"><span>Volume</span><span class="tabular-nums">{{ audio.volume() }}%</span></label>
     <input id="app-volume" type="range" min="0" max="100" step="1" [value]="audio.volume()" [attr.aria-valuetext]="audio.volume() + ' percent'" (input)="audio.setVolume(+$any($event.target).value)"
