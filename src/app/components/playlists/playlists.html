@@ -1,0 +1,164 @@
+<main class="min-h-[100svh] overscroll-none bg-[var(--app-background)] px-4 pb-[calc(env(safe-area-inset-bottom,0px)_+_2rem)] pt-[calc(env(safe-area-inset-top,0px)_+_1rem)] text-[color:var(--app-foreground)] sm:px-8 pwa:fixed pwa:inset-0 pwa:min-h-0 pwa:overflow-y-auto pwa:pt-[calc(env(safe-area-inset-top,0px)_+_2rem)]">
+  <div class="mx-auto max-w-5xl">
+    <header class="flex items-center justify-between gap-3 border-b border-black/10 pb-3 dark:border-white/10">
+      <a routerLink="/" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-black/5 px-3 text-sm dark:bg-white/5">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to player
+      </a>
+      <span class="text-xs font-bold tracking-wider text-neutral-500 dark:text-neutral-400">VIBESKRTCH</span>
+    </header>
+
+    <div class="my-7 flex flex-wrap items-end justify-between gap-4 sm:my-10">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-[0.18em] text-accent-600 dark:text-accent-300">Library preview</span>
+        <h1 class="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">Playlists</h1>
+      </div>
+      <button type="button" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-neutral-950 enabled:hover:brightness-95" (click)="editName(nameDialog)">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> New playlist
+      </button>
+    </div>
+
+    <div class="grid min-w-0 items-start gap-4 sm:grid-cols-[12.5rem_minmax(0,1fr)]">
+      <nav aria-label="Playlists" class="flex gap-2 overflow-x-auto pb-2 sm:grid sm:pb-0">
+        @for (playlist of playlists(); track playlist.id) {
+          <button type="button" class="flex min-h-11 min-w-0 shrink-0 items-center gap-2 rounded-xl bg-black/5 px-3 text-left text-sm dark:bg-white/5 aria-pressed:bg-accent/20 dark:aria-pressed:bg-accent/20" [attr.aria-pressed]="playlist.id === activeId()" (click)="activeId.set(playlist.id)">
+            <i class="bi bi-music-note-list shrink-0" aria-hidden="true"></i>
+            <span class="max-w-40 flex-1 truncate font-semibold">{{ playlist.name }}</span>
+            <span class="tabular-nums text-neutral-600 dark:text-neutral-400" [attr.aria-label]="playlist.trackIds.length + ' tracks'">{{ playlist.trackIds.length }}</span>
+          </button>
+        }
+      </nav>
+
+      <section class="min-w-0 rounded-2xl bg-black/5 dark:bg-black/15" aria-labelledby="playlist-title">
+        @if (active(); as playlist) {
+          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
+            <div class="min-w-0">
+              <h2 id="playlist-title" class="break-words text-xl font-bold">{{ playlist.name }}</h2>
+              <p class="text-sm text-neutral-600 dark:text-neutral-400">{{ tracks().length }} {{ tracks().length === 1 ? 'track' : 'tracks' }}</p>
+            </div>
+            <button type="button" class="min-h-11 rounded-xl bg-accent/20 px-3 text-sm font-bold text-accent-800 hover:bg-accent/30 dark:text-accent-300" (click)="openCatalog(catalogDialog)">
+              <i class="bi bi-plus-lg" aria-hidden="true"></i> Add tracks
+            </button>
+          </div>
+          @if (tracks().length) {
+            <table class="w-full table-fixed text-left text-sm">
+              <thead class="border-y border-black/10 text-xs text-neutral-600 dark:border-white/10 dark:text-neutral-400">
+                <tr>
+                  <th scope="col" class="px-4 py-2 font-semibold">Track</th>
+                  <th scope="col" class="hidden w-[28%] px-2 py-2 font-semibold md:table-cell">Album</th>
+                  <th scope="col" class="w-12 py-2 text-right font-semibold tabular-nums md:w-14">
+                    <i class="bi bi-clock" aria-hidden="true"></i><span class="sr-only">Duration</span>
+                  </th>
+                  <th scope="col" class="w-12"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-black/5 dark:divide-white/5">
+                @for (track of tracks(); track track.id) {
+                  <tr [attr.title]="track.folder + '/' + track.filename">
+                    <td class="px-4 py-2">
+                      <div class="flex items-center gap-3">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[radial-gradient(circle,#fff6_0_10%,transparent_11%_24%,#0004_25%_30%,transparent_31%_40%,#0004_41%_46%,transparent_47%)]" [style.background-color]="track.cover" aria-hidden="true"></span>
+                        <div class="min-w-0">
+                          <p class="truncate font-semibold">{{ track.title }}</p>
+                          <p class="truncate text-xs text-neutral-600 dark:text-neutral-400">{{ track.artist }}<span class="md:hidden"> / {{ track.album }}</span></p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="hidden truncate px-2 text-neutral-600 dark:text-neutral-400 md:table-cell">{{ track.album }}</td>
+                    <td class="text-right tabular-nums text-neutral-600 dark:text-neutral-400">{{ track.duration }}</td>
+                    <td class="text-center">
+                      <button type="button" class="h-11 w-11 rounded-lg text-neutral-600 hover:bg-black/5 dark:text-neutral-400 dark:hover:bg-white/5" [attr.aria-label]="'Remove ' + track.title" (click)="removeTrack(track.id)">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="border-y border-black/10 px-4 py-8 text-sm text-neutral-600 dark:border-white/10 dark:text-neutral-400">This playlist is empty. Add tracks from the demo library to get started.</p>
+          }
+          <div class="flex flex-wrap gap-1 border-t border-black/10 px-2 py-2 text-sm dark:border-white/10">
+            <button type="button" class="min-h-11 rounded-lg px-2.5 hover:bg-black/5 dark:hover:bg-white/5" (click)="editName(nameDialog, playlist)">Rename</button>
+            <button type="button" class="min-h-11 rounded-lg px-2.5 hover:bg-black/5 dark:hover:bg-white/5" (click)="duplicate()">Duplicate</button>
+            <button type="button" class="min-h-11 rounded-lg px-2.5 text-red-700 hover:bg-red-500/10 dark:text-red-300" (click)="deleteDialog.showModal()">Delete</button>
+          </div>
+        } @else {
+          <div class="p-5">
+            <h2 id="playlist-title" class="text-xl font-bold">No playlists yet</h2>
+            <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Create a playlist to start organizing tracks.</p>
+          </div>
+        }
+      </section>
+    </div>
+    <p class="mt-4 text-xs text-neutral-600 dark:text-neutral-400">Demo data only. Changes reset when you leave this page.</p>
+  </div>
+</main>
+
+<dialog #nameDialog aria-labelledby="playlist-name-title" class="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-2xl bg-[var(--app-background)] p-5 text-[color:var(--app-foreground)] shadow-2xl backdrop:bg-black/60">
+  <form (submit)="saveName($event, nameDialog)">
+    <h2 id="playlist-name-title" class="mb-4 text-xl font-bold">{{ editing() ? 'Rename playlist' : 'New playlist' }}</h2>
+    <label class="grid gap-1.5 text-sm font-semibold">Playlist name
+      <input #nameInput type="text" required autofocus maxlength="80" class="min-h-11 rounded-lg bg-black/5 px-3 font-normal dark:bg-white/5" [value]="name()" (input)="name.set(nameInput.value)" />
+    </label>
+    <div class="mt-4 flex justify-end gap-2 text-sm">
+      <button type="button" class="min-h-11 rounded-lg px-3" (click)="nameDialog.close()">Cancel</button>
+      <button type="submit" class="min-h-11 rounded-lg bg-accent px-4 font-bold text-neutral-950 disabled:opacity-40" [disabled]="!name().trim()">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #deleteDialog aria-labelledby="delete-playlist-title" class="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-2xl bg-[var(--app-background)] p-5 text-[color:var(--app-foreground)] shadow-2xl backdrop:bg-black/60">
+  <h2 id="delete-playlist-title" class="text-xl font-bold">Delete playlist?</h2>
+  <p class="mt-2 break-words text-sm text-neutral-600 dark:text-neutral-400">Remove "{{ active()?.name }}"? Tracks in the library and other playlists are not affected.</p>
+  <div class="mt-4 flex justify-end gap-2 text-sm">
+    <button type="button" autofocus class="min-h-11 rounded-lg px-3" (click)="deleteDialog.close()">Cancel</button>
+    <button type="button" class="min-h-11 rounded-lg bg-red-500/15 px-4 font-bold text-red-700 dark:text-red-300" (click)="removePlaylist(deleteDialog)">Delete</button>
+  </div>
+</dialog>
+
+<dialog #catalogDialog aria-labelledby="catalog-title" class="m-auto max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto rounded-2xl bg-[var(--app-background)] p-4 text-[color:var(--app-foreground)] shadow-2xl backdrop:bg-black/60 sm:p-5">
+  <h2 id="catalog-title" class="text-xl font-bold">Add tracks</h2>
+  <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Browse demo folders or select tracks across the library.</p>
+  <div class="my-4 grid gap-2 sm:grid-cols-2">
+    <label class="grid gap-1 text-xs font-bold">Folder
+      <select #folderSelect class="min-h-11 rounded-lg bg-black/5 px-2.5 text-sm font-normal dark:bg-white/5" [value]="folder()" (change)="folder.set(folderSelect.value)">
+        <option value="">All folders</option>
+        @for (folderName of folders; track folderName) {
+          <option [value]="folderName">{{ folderName }}</option>
+        }
+      </select>
+    </label>
+    <label class="grid gap-1 text-xs font-bold">Search
+      <input #searchInput type="search" placeholder="Title, artist or album" class="min-h-11 rounded-lg bg-black/5 px-2.5 text-sm font-normal dark:bg-white/5" [value]="query()" (input)="query.set(searchInput.value)" />
+    </label>
+  </div>
+  <div class="flex items-center justify-between gap-2 text-sm">
+    <span class="tabular-nums text-neutral-600 dark:text-neutral-400" aria-live="polite">{{ selected().size }} selected</span>
+    <button type="button" class="min-h-11 rounded-lg px-2 font-semibold text-accent-800 disabled:opacity-40 dark:text-accent-300" [disabled]="!addableTracks().length" (click)="toggleListed()">
+      {{ allListedSelected() ? 'Clear visible selection' : 'Select all visible' }}
+    </button>
+  </div>
+  <ul class="divide-y divide-black/10 border-y border-black/10 dark:divide-white/10 dark:border-white/10">
+    @for (track of listedTracks(); track track.id) {
+      @let alreadyAdded = activeTrackIds().has(track.id);
+      <li>
+        <label class="flex min-h-12 cursor-pointer items-center gap-3 py-1 text-sm has-[:disabled]:cursor-default">
+          <input type="checkbox" class="h-5 w-5 shrink-0 accent-accent" [checked]="alreadyAdded || selected().has(track.id)" [disabled]="alreadyAdded" (change)="toggleTrack(track.id)" />
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-semibold">{{ track.title }}</span>
+            <span class="block truncate text-xs text-neutral-600 dark:text-neutral-400">{{ track.artist }} / {{ track.folder }}</span>
+          </span>
+          @if (alreadyAdded) {
+            <span class="text-xs text-neutral-600 dark:text-neutral-400">Already added</span>
+          }
+        </label>
+      </li>
+    } @empty {
+      <li class="py-4 text-sm text-neutral-600 dark:text-neutral-400">No matching tracks.</li>
+    }
+  </ul>
+  <div class="mt-4 flex justify-end gap-2 text-sm">
+    <button type="button" class="min-h-11 rounded-lg px-3" (click)="catalogDialog.close()">Cancel</button>
+    <button type="button" class="min-h-11 rounded-lg bg-accent px-4 font-bold text-neutral-950 disabled:opacity-40" [disabled]="!selected().size" (click)="addSelected(catalogDialog)">Add selected</button>
+  </div>
+</dialog>

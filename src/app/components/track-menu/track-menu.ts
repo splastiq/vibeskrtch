@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AudioService } from '../../services/audio.service';
 import { PointerActionDirective } from '../../directives/pointer-action.directive';
 
@@ -6,7 +7,7 @@ import { PointerActionDirective } from '../../directives/pointer-action.directiv
   selector: 'app-track-menu',
   templateUrl: './track-menu.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PointerActionDirective],
+  imports: [PointerActionDirective, RouterLink],
   host: { class: 'contents', '(document:keydown.escape)': 'closed.emit()' },
 })
 export class TrackMenuComponent {
