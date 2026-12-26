@@ -55,3 +55,12 @@ it('remembers mute and reverse button visibility independently', () => {
   expect(preferences.showMute()).toBe(true); expect(preferences.showReverse()).toBe(false);
   expect(localStorage.getItem('vinyl-way-mute')).toBe('visible');
 });
+it('hides Tap BPM by default and remembers its visibility', () => {
+  expect(preferences.showTapBpm()).toBe(false);
+  preferences.toggleTapBpm();
+  const restored = new PreferencesService();
+  expect(restored.showTapBpm()).toBe(true);
+  restored.toggleTapBpm();
+  expect(localStorage.getItem('vinyl-way-tap-bpm')).toBe('hidden');
+  restored.ngOnDestroy();
+});

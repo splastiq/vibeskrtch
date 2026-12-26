@@ -76,6 +76,9 @@
           type="button"
           aria-label="Vinyl record for scratching"
         ></button>
+        @if (preferences.showTapBpm()) {
+          <app-tap-bpm class="absolute right-0 top-0 z-[1]" />
+        }
         @if (preferences.pitchBendMode() === 'buttons') {
           <app-pitch-bend class="absolute bottom-0 left-0" [direction]="-1" />
           <app-pitch-bend class="absolute bottom-0 right-0" [direction]="1" />

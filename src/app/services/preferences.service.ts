@@ -20,6 +20,7 @@ export class PreferencesService implements OnDestroy {
   readonly showCues = signal(false);
   readonly showMute = signal(false);
   readonly showReverse = signal(true);
+  readonly showTapBpm = signal(false);
   readonly keepScreenOn = signal(true);
   readonly accent = signal<AccentId>('orange');
   readonly accentColor = computed(() => ACCENTS.find(a => a.id === this.accent())!.color);
@@ -43,6 +44,7 @@ export class PreferencesService implements OnDestroy {
       this.showCues.set(localStorage.getItem('vinyl-way-show-cues') === 'visible');
       this.showMute.set(localStorage.getItem('vinyl-way-mute') === 'visible');
       this.showReverse.set(localStorage.getItem('vinyl-way-reverse') !== 'hidden');
+      this.showTapBpm.set(localStorage.getItem('vinyl-way-tap-bpm') === 'visible');
       this.keepScreenOn.set(localStorage.getItem('vinyl-way-keep-screen-on') !== 'disabled');
       const accent = localStorage.getItem('vinyl-way-accent');
       const option = ACCENTS.find(a => a.id === accent);
@@ -92,6 +94,11 @@ export class PreferencesService implements OnDestroy {
   toggleReverseButton(): void {
     this.showReverse.update(value => !value);
     try { localStorage.setItem('vinyl-way-reverse', this.showReverse() ? 'visible' : 'hidden'); } catch {}
+  }
+
+  toggleTapBpm(): void {
+    this.showTapBpm.update(value => !value);
+    try { localStorage.setItem('vinyl-way-tap-bpm', this.showTapBpm() ? 'visible' : 'hidden'); } catch {}
   }
 
   toggleKeepScreenOn(): void {

@@ -16,6 +16,11 @@ export class WhatsNewComponent {
   protected readonly version = APP_VERSION;
   protected readonly sourceUrl = 'https://github.com/splastiq/vibeskrtch';
   protected readonly releases = [
+    { version: '1.16.0', title: 'Find the beat.', changes: [
+      'Enable Tap BPM Button in settings to show a round tempo counter above the record. Tap along to the beat to measure BPM without changing playback speed or the detected track tempo. The button is hidden by default.',
+      'Load track now filters for audio files and rejects non-audio selections without replacing the current track. On iPhone and iPad, the picker requests audio extensions to open Files directly where supported.',
+      'The Playlists demo link is hidden from the track menu. The preview remains available at /playlists.',
+    ] },
     { version: '1.15.0', title: 'A first look at playlists.', changes: [
       'Open Playlists from the track menu. The DEMO badge marks a preview with sample data: create, rename, duplicate and delete playlists, or add multiple tracks from the demo library. Changes reset when you leave the page; no music library is connected yet.',
       'Settings, Playlists and What\'s New share a logo that follows your accent color, with a close button on the right.',
