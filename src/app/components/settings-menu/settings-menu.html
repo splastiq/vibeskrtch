@@ -218,4 +218,10 @@
     <span>Version {{ version }}</span>
     <span>What's New <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
   </button>
+  @if (appUpdate.updateAvailable()) {
+    <button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent/15 px-2.5 text-xs font-semibold text-accent-800 hover:bg-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent dark:text-accent-300"
+      title="Reload to apply the update" (click)="appUpdate.reload()">
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Update available
+    </button>
+  }
 </div>

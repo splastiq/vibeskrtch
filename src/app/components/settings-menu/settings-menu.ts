@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { APP_VERSION } from '../../app.version';
 import { ACCENTS } from '../../utils/accent';
 import { ScreenAwakeService } from '../../services/screen-awake.service';
+import { AppUpdateService } from '../../services/app-update.service';
 
 @Component({
   selector: 'app-settings-menu',
@@ -18,6 +19,7 @@ export class SettingsMenuComponent {
   protected readonly version = APP_VERSION;
   protected readonly accents = ACCENTS;
   protected readonly screenAwake = inject(ScreenAwakeService);
+  protected readonly appUpdate = inject(AppUpdateService);
   private readonly router = inject(Router);
 
   protected openWhatsNew(): void {

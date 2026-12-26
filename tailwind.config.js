@@ -5,7 +5,7 @@ module.exports = {
   content: ['./src/**/*.{html,ts}'],
   theme: {
     extend: {
-      fontFamily: { display: ['Space Grotesk', 'sans-serif'] },
+      fontFamily: { display: ['Space Grotesk Variable', 'sans-serif'] },
       colors: {
         accent: {
           DEFAULT: 'rgb(var(--accent-rgb, 255 123 61) / <alpha-value>)',

@@ -24,6 +24,16 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "LICENSE",
+                "input": "node_modules/@fontsource-variable/space-grotesk",
+                "output": "licenses/space-grotesk"
+              },
+              {
+                "glob": "LICENSE",
+                "input": "node_modules/bootstrap-icons",
+                "output": "licenses/bootstrap-icons"
               }
             ],
             "styles": ["src/styles.css"]

@@ -54,6 +54,15 @@ seek, pause, motor ramps and sample-rate conversion, not subjective audio qualit
 npm run test:audio
 ```
 
+## Offline use
+
+Open the production app over HTTPS (or localhost) and leave it open while the
+service worker downloads the offline assets. The next launch can use the cached
+app, including the demo track, audio engine, fonts and icons. Local files can
+still be imported; iCloud or network files must already be available locally.
+The browser can remove site data, in which case an online launch is required
+again. Development mode (`npm start`) does not register a service worker.
+
 ## Player Controls
 
 - Loop length is measured in beats, not bars. Tap the middle of the composite
