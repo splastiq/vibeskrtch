@@ -26,7 +26,7 @@
   "shortcuts": [
     {
       "name": "Reload the app",
-      "url": "/"
+      "url": "./"
     }
   ],
   "launch_handler": {
