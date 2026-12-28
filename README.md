@@ -1,159 +1,43 @@
-# VIBESKRTCH
+<p align="center">
+  <a href="https://splastiq.github.io/vibeskrtch/">
+    <img src="docs/media/logo.png" width="370" alt="VIBESKRTCH">
+  </a>
+</p>
 
-Run all commands from the repository root. Install dependencies with `npm install` when setting up a new checkout.
+<h1 align="center">VIBESKRTCH</h1>
 
-## Development server
+<p align="center"><strong>Drop a track. Grab the record. Scratch.</strong></p>
 
-To start a local development server, run:
+<p align="center">
+  A touch-first vinyl deck for scratch practice and playing with beats.<br>
+  Start with the built-in demo or bring a track of your own.
+</p>
 
-```bash
-npm start
-```
+<p align="center">
+  <strong><a href="https://splastiq.github.io/vibeskrtch/">Open the Player</a></strong>
+  &nbsp;&middot;&nbsp;
+  <a href="https://splastiq.github.io/vibeskrtch/whats-new/">What's New</a>
+</p>
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+<p align="center">
+  <img src="docs/media/deck-dark.png" width="31%" alt="Dark deck with a highlighted 8-beat loop, saved cue pads and pitch fader">
+  <img src="docs/media/deck-light.png" width="31%" alt="Light deck with a color waveform, eight cue pads and Tap BPM">
+  <img src="docs/media/settings.png" width="31%" alt="Deck settings with accent colors, cue count, pitch range and theme options">
+</p>
 
-To test from an iPhone or another device on the same network:
+## Make It Your Deck
 
-```bash
-npm start -- --host 0.0.0.0 --port 4200
-```
+- **Scratch the actual track.** Drag the platter back and forth with your finger or mouse. Spin it either way to scrub through the track, or switch to reverse playback.
+- **Find the cut.** Drag along the waveform to jump through the track. It zooms in while you scratch so you can see exactly where you are.
+- **Save your spots.** Set up to eight color-coded cues and recall them instantly. Loop from a fraction of a beat to 32 beats, resize the loop on the fly, or save it to a cue pad.
+- **Change the speed, keep the key.** Adjust tempo with the pitch fader, nudge it briefly with pitch bend, or turn on Key Lock to preserve the track's key during playback.
+- **Read the track at a glance.** See BPM, musical key, file format and bitrate when available. Tap out a beat with Tap BPM, and see embedded cover art on the record label.
+- **Keep only the controls you need.** Choose light, dark or system theme, pick an accent color, and show or hide controls to make room for the platter.
 
-Open `http://<your-computer-local-ip>:4200` on the device.
+## Take It Offline
 
-### AudioWorklet and Key Lock
+Open the player on your phone, tablet or computer. Add it to your home screen for an app-like experience. After the first online load finishes, the player and built-in demo are available offline.
 
-On HTTPS and localhost the transport (including scratching, loops and motor ramps)
-runs in a standalone AudioWorklet. Key Lock uses SoundTouchJS WSOLA rather than the
-old grain-overlap implementation. Source PCM is transferred once per loaded track;
-transport commands and small position snapshots are sent through MessagePort.
+---
 
-`npm start` and `npm run build` automatically bundle the processor into
-`public/audio/vinyl-processor.js`. After editing `src/audio`, run `npm run audio:build`
-and reload the page to register the updated processor. Production service-worker
-caching includes the worklet. No CDN is used for audio code.
-
-An iPhone/iPad visiting a plain `http://192.168...` address is **not** a secure context.
-It uses the vinyl-only fallback and displays a Key Lock warning. To test Key Lock
-on a physical device, use the HTTPS deployment, or a development HTTPS certificate
-trusted by that device and covering the computer's hostname/IP:
-
-```bash
-npm start -- --host 0.0.0.0 --port 4200 --ssl --ssl-cert /path/to/trusted-cert.pem --ssl-key /path/to/trusted-key.pem
-```
-
-Do not treat bypassing a certificate warning as a trusted HTTPS setup.
-
-Key Lock is applied to regular playback at 25%-250% speed, including reverse and
-pitch bend. Scratching and motor ramps deliberately bypass it. Speeds outside
-that range use vinyl pitch and display a warning. A time-stretch window/lookahead
-is necessary; onset/transient quality and device CPU/thermal behavior still need
-real-device listening tests. Unit tests check pitch, stereo, underruns, loops,
-seek, pause, motor ramps and sample-rate conversion, not subjective audio quality.
-
-```bash
-npm run test:audio
-```
-
-## Offline use
-
-Open the production app over HTTPS (or localhost) and leave it open while the
-service worker downloads the offline assets. The next launch can use the cached
-app, including the demo track, audio engine, fonts and icons. Local files can
-still be imported; iCloud or network files must already be available locally.
-The browser can remove site data, in which case an online launch is required
-again. Development mode (`npm start`) does not register a service worker.
-
-## Player Controls
-
-- Loop length is measured in beats, not bars. Tap the middle of the composite
-  LOOP control to toggle it; its arrows step through 1/8, 1/4, 1/2, 1, 2, 4, 8,
-  16 and 32 beats (default: 4). Arrows stop at the ends of the list. An active
-  loop keeps its original start when resized; an unavailable enlargement leaves
-  both the loop and the selected length unchanged.
-- The default transport shows Play, Back, Reverse and Loop. CUE and Mute buttons
-  are hidden by default and can be enabled in settings; hiding CUEs preserves them.
-- Tapping an empty CUE while a loop is active stores its exact start, end and
-  beat length. The slot becomes LOOP with the same slot number and shows its
-  length in beats. Tap it to recall the loop, or hold to clear it back to an empty
-  CUE. Saved loops and ordinary CUEs are remembered per track; older CUE records
-  remain compatible.
-- The pitch panel's minus/plus buttons adjust pitch by 0.1 percentage points;
-  temporary pitch bend uses either the record label (default) or separate +/-
-  buttons, selected in settings. The two methods are mutually exclusive.
-- Settings include independent Mute/Reverse visibility and six saved accent
-  colors. Monochrome waveform progress follows the accent; spectral colors,
-  uniquely colored CUE markers and the lime loop region keep their semantic colors.
-- On desktop, only the header accepts dropped audio files; drops elsewhere
-  are rejected without navigating away from the player.
-
-### Audio and screen wake lock
-
-Audio is routed directly from the AudioWorklet through master gain to the
-AudioContext destination. Transport updates are coalesced by the animation-frame
-loop, as in 1.12.0. No media-element bridge, system audio-session configuration,
-lock-screen controls or silent keepalive audio is used. On insecure connections,
-the existing legacy renderer is used instead of AudioWorklet.
-
-Keep Screen Awake is enabled by default and can be disabled in settings. It uses
-Screen Wake Lock on supported HTTPS pages, releases it while hidden, and requests
-it again when the app becomes visible. The OS may deny or release a wake lock,
-especially in power-saving mode. It cannot stop manual locking with the side button.
-
-Playback while hidden or manually locked is not guaranteed. Verify Play/Pause,
-rapid scratch direction changes and recovery after an incoming call on a real
-iPhone; automated tests do not reproduce iOS audio interruptions.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-npx ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-npx ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-npm run build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-npm test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-npx ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## License
-
-VIBESKRTCH is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
-
-Audio time stretching uses unmodified `@soundtouchjs/core` 2.1.1 under MPL-2.0.
-See `public/audio/NOTICE.txt` and the package's LICENSE for attribution and upstream source.
-
-Key and BPM detection uses [Essentia.js](https://github.com/MTG/essentia.js) by the Music Technology Group, Universitat Pompeu Fabra, which is also distributed under the AGPL-3.0. Because the app is served over a network, anyone who uses a deployed instance is entitled to its complete source code, including any modifications.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Open source under [AGPL-3.0](LICENSE).
